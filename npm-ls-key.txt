@@ -1,0 +1,12 @@
+﻿enso-curates-server@1.0.0 C:\Practice\Enso_Curates\server
+Γö£ΓöÇΓö¼ better-auth@1.7.30
+Γöé Γö£ΓöÇΓö¼ @better-auth/mongo-adapter@1.7.30
+Γöé Γöé ΓööΓöÇΓöÇ mongodb@7.9.1 deduped
+Γöé ΓööΓöÇΓöÇ mongodb@7.9.1 deduped
+Γö£ΓöÇΓö¼ express-rate-limit@8.7.6
+Γöé ΓööΓöÇΓöÇ express@5.3.0 deduped
+Γö£ΓöÇΓöÇ express@5.3.0
+Γö£ΓöÇΓöÇ mongodb@7.9.1
+ΓööΓöÇΓö¼ mongoose@9.13.4
+  ΓööΓöÇΓöÇ mongodb@7.9.1 deduped
+

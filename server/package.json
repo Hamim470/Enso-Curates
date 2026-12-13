@@ -1,0 +1,20 @@
+{
+  "name": "enso-curates-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "cors": "2.8.6",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "mongodb": "7.9.1",
+    "mongoose": "9.13.4",
+    "nodemailer": "10.6.6"
+  }
+}

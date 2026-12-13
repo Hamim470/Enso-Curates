@@ -1,0 +1,762 @@
+﻿# Enso Curates â€” Work Breakdown Structure
+
+**Purpose:** Break the Enso Curates PRD into small, trackable work packages.  
+**Source:** [PRD.md](./PRD.md)
+
+## How to use this file
+
+- Follow the dependency graph and phase order. A feature may proceed when its listed dependencies are DONE or explicitly resolved as not applicable/deferred; unrelated blocked conditional work must not block it.
+- For each feature, complete **Frontend (F)** first, then **Backend (B)**, then **Test (T)**.
+- Temporary sample data may be used in F only when the API is not ready. B must connect the UI to the real API and remove sample data from the completed flow.
+- A feature is DONE only when every applicable F, B, and T task is `[x]`, non-applicable items are explicitly recorded with a reason, and its completion gate passes.
+- Mark task status with the legend below. Blocked tasks need a real answer or dependency before work proceeds.
+- Each checkbox should fit within one work session (about 1â€“4 hours). Split it further if it does not.
+- Apply completion-gate checks such as persistence, server validation, or authorization only where relevant; record why any check does not apply.
+
+## Status legend
+
+- `[ ]` Not started
+- `[~]` In progress
+- `[x]` Done
+- `[!]` Blocked
+
+## Phase 0 â€” Project setup and decisions
+
+### 0.1 Repository and technical setup
+
+- [x] 0.1.1 Inspect repository files, scripts, and deployment configuration; record what already exists.
+  - **Inspection result (2026-12-13):** Root contains `client/`, `server/`, `AGENTS.md`, `PRD.md`, and `TASKS.md`; `REVIEW.md` is also present in the repository root.
+  - `client/` and `server/` contain no files. No `package.json`, lockfile, README, Next.js/Tailwind/ESLint/Prettier config, test config, Vercel config, Dockerfile, or CI workflow was found.
+  - The directory is not currently a Git repository (`git status` and `git rev-parse` report that no `.git` repository exists).
+  - No install/run/build/lint/test/deploy scripts or installed package versions can be confirmed. Keep those items marked **TO CONFIRM**; no files or packages were changed during this inspection.
+- [x] 0.1.2 Validate Next.js, React, Tailwind/Turbopack, Express, Better Auth, MongoDB, and Vercel versions against runtime constraints.
+  - **Verified versions**
+
+    | Package | Version | Where declared | Node 22 OK | Notes |
+    |---|---|---|---|---|
+    | Next.js | 16.5.1 | `client/package.json` / client lockfile | PASS | React peer range includes 19.x. |
+    | React / React DOM | 19.3.1 | `client/package.json` / client lockfile | PASS | Accepted by Next.js 16.5.1 peerDependencies. |
+    | Tailwind CSS / Turbopack | 4.3.3 | `client/package.json` / client lockfile | PASS | Exact versions resolved. |
+    | Express | 5.3.0 | `server/package.json` / `server/package-lock.json` | PASS | npm-check engines: `>= 18`. |
+    | Better Auth | 1.7.30 | `server/package.json` / `server/package-lock.json` | PASS | MongoDB peer is optional, `^6.0.0 || ^7.0.0`; 7.9.1 satisfies. |
+    | @better-auth/mongo-adapter | 1.7.30 | Better Auth installed tree / lockfile | PASS | Optional MongoDB peer `^6.0.0 || ^7.0.0`; 7.9.1 satisfies. |
+    | MongoDB driver | 7.9.1 | Direct `server/package.json` dependency / lockfile | PASS | Matches Mongoose dependency `~7.9`; one installed version, all references deduped. |
+    | Mongoose | 9.13.4 | `server/package.json` / `server/package-lock.json` | PASS | npm-check engines: `>=20.19.0`; dependency `mongodb: ~7.9`. |
+    | Nodemailer | 10.6.6 | `server/package.json` / `server/package-lock.json` | PASS | npm-check engines: `>=20.0.0`. |
+    | Vercel Node runtime / Express support | 22.x | `server/package.json` engines; `vercel-check.txt` | PASS* | Docs list 22.x and Express as one Function; dashboard selection remains D-001. |
+
+  - **Install-tree verification:** `npm-ls-key.txt` contains root `mongodb@7.9.1` and all Better Auth/Mongoose references show `7.9.1 deduped`. `server/package-lock.json` has `node_modules/mongodb` version `7.9.1` and no `node_modules/mongoose/node_modules/mongodb` entry. `npm-ls.txt` contains no invalid, extraneous, missing, or ERESOLVE markers.
+  - **Vercel findings:** `vercel-check.txt` lists Node 22.x and says Express runs in one Vercel Function. Known limits: bundle max 250 MB; `express.static()` is ignored, so serve static files from `public/`. Vercel documentation copies conflict on Node 22 availability; see D-001 and blocked task 0.1.2a. The dashboard question does not block completion of this compatibility verification.
+  - `*` Node 22 is listed in the supplied Vercel documentation, but dashboard confirmation is tracked separately in 0.1.2a.
+- [!] 0.1.2a Confirm Node 22.x in the Vercel dashboard dropdown (see D-001).
+- [ ] 0.1.3 Confirm whether frontend and Express API deploy separately and document local run commands. **Session note:** if separate origins are used, define cookie domain/attributes, credentialed CORS allowlist, and origin/CSRF protections for Better Auth session validation by Express.
+- [ ] 0.1.4 Define server-only environment-variable names and provide a safe example file without credentials.
+- [ ] 0.1.5 Define common API success/error response format and validation-error shape.
+- [ ] 0.1.6 Define shared API contracts and where they live; use the selected JavaScript/JSDoc approach if applicable.
+- [x] 0.1.7 Use Cloudinary free plan for image/PDF files; store only URL and public ID in MongoDB. Enforce approved file types, per-file/count/submission limits, 25-megapixel image limit, private authenticated delivery for complaint/return files, server-signed uploads, and upload rate limits. Videos are YouTube embeds only; no video uploads in Release 1.
+- [x] 0.1.8 Select Brevo free SMTP with Nodemailer (300 emails/day); store SMTP login/key only in server-side `.env`, never code/Git; rate-limit email/OTP; preserve complaint/return records on mail failure; configure a domain sender with SPF/DKIM before launch.
+- [ ] 0.1.9 Confirm secure Better Auth session validation by the Express API if services deploy separately.
+- [ ] 0.1.10 Define development sample-data convention so fixtures cannot be mistaken for real reviews, sales, or inventory.
+- [ ] 0.1.11 Validate that the selected Vercel/runtime model supports the Express API and document the deployment decision.
+- [ ] 0.1.12 Restrict development/testing to approved free plans and open-source tools; ask before considering any paid service, package, API, or plan.
+- [ ] 0.1.13 Configure MongoDB Atlas Free, Brevo free SMTP with Nodemailer, Cloudinary free plan, and Vercel Hobby for development/testing, subject to account setup and current terms.
+- [ ] 0.1.14 Record and monitor owner-provided limits: MongoDB 0.5 GB and 100 operations/second, Brevo 300 emails/day, and Cloudinary 25 credits/month.
+- [ ] 0.1.18 Configure Cloudinary upload policy from decision 0.1.7: JPG/PNG/WebP images; PDF only for complaints; reject SVG/GIF/video and all other types. Enforce image max 25 megapixels.
+- [ ] 0.1.19 Enforce per-use file limits from decision 0.1.7: product image 5 MB (max 6); review photo 3 MB (max 3); complaint file 5 MB (max 3); return photo 5 MB (max 4); max 15 MB per submission.
+- [ ] 0.1.20 Require server-signed Cloudinary uploads, real file-type/size/count validation, upload rate limits, and private authenticated delivery for complaint/return files.
+- [!] 0.1.15 Confirm no-cost public-launch hosting because Vercel Hobby is development/testing only and non-commercial under the owner’s constraint. Open question: what hosting is approved for public launch?
+- [!] 0.1.16 Confirm whether a custom domain is required and what no-cost option is approved. Open question: which domain should be used and is it free?
+- [!] 0.1.17 Reconfirm free-plan limits and sufficiency before launch. Open question: do current free limits meet expected usage?
+
+### 0.2 Product-owner decisions (blocked until answered)
+
+- [!] 0.2.1 Confirm launch markets, languages, currencies, tax, and shipping rules. **Open question:** which markets/languages/currencies launch first?
+- [x] 0.2.2 Exclude online checkout/payment from the free build; online payment requires separate future approval and is deferred.
+- [!] 0.2.3 Confirm return/exchange/refund eligibility, condition rules, exclusions, and time limits. **Open question:** what exact policy values should the system enforce?
+- [!] 0.2.4 Choose customer identity verification for case tracking and review submission. **Open question:** account sign-in, email OTP, or another approved method?
+- [!] 0.2.5 Define staff roles and action/approval permissions. **Open question:** which roles exist and what may each role do?
+- [!] 0.2.6 Identify trusted order/sales data for Best Sellers and purchase verification. **Open question:** which source provides actual sales and order-match evidence?
+- [!] 0.2.7 Approve About Us/brand content. Open question: what approved business description and brand story should be published?
+- [!] 0.2.8 Identify trusted product data and imagery sources. Open question: who supplies approved product descriptions and images?
+- [!] 0.2.9 Define review moderation, expert-review credentials, and editorial approval rules.
+- [!] 0.2.10 Define complaint/return case statuses, response expectations, escalation, customer notification preferences, and retention periods.
+- [!] 0.2.11 Define budget, deadline, team capacity, success measures, and target values.
+- [!] 0.2.12 Confirm privacy, consumer, accessibility, and data-retention obligations for launch markets.
+- [!] 0.2.13 Confirm Brevo account owner and verified sender address. **Open question:** who owns the Brevo account, and what domain email will be verified as the sender?
+- [!] 0.2.14 Decide whether SMS is required and select a provider only if approved. Open question: should any customer flow support SMS OTP or notifications?
+- [!] 0.2.15 Decide how customers provide/retrieve an email for OTP and notifications where form email is optional or absent.
+- [!] 0.2.16 Confirm customer verification for review submission separately from case tracking.
+- [!] 0.2.17 Confirm launch success metrics and target values.
+- [!] 0.2.18 Confirm runtime/hosting architecture is acceptable for the selected deployment and session boundary. Depends on: 0.1.11.
+- [x] 0.2.19 Defer online checkout and payment processing from the free build; do not implement a payment gateway.
+- [!] 0.2.20 Confirm the approved free-build order path: cash on delivery, contact-to-order, or both. Do not invent delivery charges or order policies.
+- [!] 0.2.21 Define case, OTP, account, and attachment retention/deletion periods. **Open question:** how long should each data class be retained, and when must it be deleted?
+- [!] 0.2.22 Confirm support categorization, assignment, response targets, escalation, and customer notification rules. **Open question:** how should cases be categorized/assigned and what response and escalation rules apply?
+
+---
+
+## Phase 1 â€” Storefront shell and navigation
+
+### Feature 1: Storefront shell and navigation
+
+**Goal:** Provide the consistent responsive storefront frame and required navigation for every customer-facing page.  
+**Depends on:** 0.1.2, 0.1.3, 0.1.5, 0.1.6; 0.2.7 for final brand content.
+
+#### Frontend (F)
+- [ ] 1.F.1 - Build the shared page shell with responsive content area, header, and footer.
+- [ ] 1.F.2 - Add the top navigation in this exact order: Home, Products, Offers/Discount, Trending, Infant, Baby, Boys, Girls, Special Child, Videos, About Us., Contact.
+- [ ] 1.F.3 - Make the horizontal navbar sticky without obscuring page anchors or focused controls.
+- [ ] 1.F.4 - Add dropdowns where needed without changing the top-level order.
+- [ ] 1.F.5 - Build the mobile hamburger menu with open/close, keyboard, focus, and current-page states.
+- [ ] 1.F.6 - Add routes/links for all required top-level and secondary destinations; show clear placeholders until pages exist.
+- [ ] 1.F.7 - Add shared loading, empty/unavailable, error, and not-found presentation.
+- [ ] 1.F.8 - Apply approved visual assets and premium brand direction when supplied. Depends on: 0.2.7.
+
+#### Backend (B)
+- [ ] 1.B.1 - Decide whether navigation is static or managed as data. Depends on: 0.2.5.
+- [ ] 1.B.2 - If dynamic navigation is approved, define NavigationItem/Page fields and public-read contract. Depends on: 1.B.1.
+- [ ] 1.B.3 - If dynamic navigation is approved, implement the public navigation read endpoint and connect the frontend. Depends on: 1.B.2.
+- [ ] 1.B.4 - Remove navigation fixtures from the completed route if a dynamic API was selected. Depends on: 1.B.3.
+
+#### Test (T)
+- [ ] 1.T.1 - Verify exact navigation labels/order, destination routes, dropdowns, and sticky behavior.
+- [ ] 1.T.2 - Verify mobile menu operation by keyboard and touch, including focus and current-page indication.
+- [ ] 1.T.3 - Verify route placeholders and shared loading/empty/error/unavailable states.
+- [ ] 1.T.4 - Verify responsive layout, visible focus, reduced-motion behavior, and anchor visibility.
+- [ ] 1.T.5 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`; conditional dynamic-navigation tasks are resolved as not applicable or complete.
+
+---
+
+## Phase 2 â€” Products, Shop All, Product details, Cart/Checkout
+
+### Feature 2: Product landing and collections
+
+**Goal:** Let shoppers browse the product landing page and required product collections.  
+**Depends on:** Feature 1 DONE; 0.1.7; product data/assets from 0.2.8.
+
+#### Frontend (F)
+- [ ] 2.F.1 - Build the Products landing page with collection/category entry points.
+- [ ] 2.F.2 - Build the Offers/Discount and Trending collection views.
+- [ ] 2.F.3 - Build the Infant, Baby, Boys, Girls, and Special Child collection views.
+- [ ] 2.F.4 - Build Bags & Accessories and Lifestyle collection views.
+- [ ] 2.F.5 - Add product cards, breadcrumbs, collection descriptions, and responsive layouts.
+- [ ] 2.F.6 - Add loading, empty, unavailable, and API-error states using clearly labeled fixtures if needed.
+- [ ] 2.F.7 - Build the New Arrivals view with its publication/availability-date ordering.
+- [ ] 2.F.8 - Build the Best Sellers view with a curated label until actual sales-ranking data is available.
+
+#### Backend (B)
+- [ ] 2.B.1 - Define Product, Category, and Collection fields and relationships from the PRD.
+- [ ] 2.B.2 - Add server validation for product/category/collection fields and publication state.
+- [ ] 2.B.3 - Add public API for published product collections and pagination.
+- [ ] 2.B.4 - Exclude unpublished/unavailable items from public responses.
+- [ ] 2.B.5 - Sort New Arrivals by product publication/availability date.
+- [ ] 2.B.6 - Use trusted sales data for Best Sellers or return a curated collection without measured-ranking claims.
+- [ ] 2.B.7 - Connect collection, New Arrivals, and Best Sellers views to the real API and remove sample data.
+- [ ] 2.B.8 - Paginate product results and enforce sensible query/result limits for MongoDB Atlas Free capacity.
+
+#### Test (T)
+- [ ] 2.T.1 - Verify every required collection returns only intended published/available products.
+- [ ] 2.T.2 - Verify empty collection, invalid collection, loading, API failure, and pagination behavior.
+- [ ] 2.T.3 - Verify product cards and collection layouts across mobile, tablet, and desktop.
+- [ ] 2.T.4 - Verify New Arrivals date ordering and that Best Sellers is sales-backed or labeled curated.
+- [ ] 2.T.5 - Verify pagination and query caps prevent oversized result sets.
+- [ ] 2.T.6 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 3: Shop All search, filters, and sorting
+
+**Goal:** Help shoppers find products in one searchable, filterable, sortable catalog view.  
+**Depends on:** Feature 2 DONE; approved filter fields from catalog data.
+
+#### Frontend (F)
+- [ ] 3.F.1 - Build Shop All product grid with responsive loading and empty states.
+- [ ] 3.F.2 - Add search input and category selection controls.
+- [ ] 3.F.3 - Add approved filters and sorting controls.
+- [ ] 3.F.4 - Add pagination or progressive loading and a clear-filters action.
+- [ ] 3.F.5 - Preserve query/filter/sort state in URL where practical and support browser navigation.
+- [ ] 3.F.6 - Add no-results and API-error feedback.
+
+#### Backend (B)
+- [ ] 3.B.1 - Extend the product-list API with validated search and category parameters.
+- [ ] 3.B.2 - Add approved filters and sorting to the API without accepting unsupported fields.
+- [ ] 3.B.3 - Add bounded pagination and predictable response metadata.
+- [ ] 3.B.4 - Connect Shop All controls to the API and remove sample results.
+
+#### Test (T)
+- [ ] 3.T.1 - Test search, category, each approved filter, sorting, and combined queries.
+- [ ] 3.T.2 - Test pagination, empty results, invalid parameters, API failure, and URL/back-forward state.
+- [ ] 3.T.3 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 4: Product details
+
+**Goal:** Show customers complete, publishable information for an individual product.  
+**Depends on:** Feature 2 DONE; Feature 3 DONE; approved product content/assets.
+
+#### Frontend (F)
+- [ ] 4.F.1 - Build the product detail layout with title, description, price/currency, and availability.
+- [ ] 4.F.2 - Add product image gallery with meaningful alt text and image fallback.
+- [ ] 4.F.3 - Add category/collection breadcrumbs and related reviews/videos when available.
+- [ ] 4.F.4 - Add unavailable, loading, API-error, and not-found states.
+
+#### Backend (B)
+- [ ] 4.B.1 - Add a product detail endpoint that returns only public, published fields.
+- [ ] 4.B.2 - Add related review/video references where available.
+- [ ] 4.B.3 - Connect product pages to the real endpoint and remove fixtures.
+
+#### Test (T)
+- [ ] 4.T.1 - Test published, unpublished, unavailable, missing, and API-error product states.
+- [ ] 4.T.2 - Verify details, image fallback, related content, and responsive/accessibility behavior.
+- [ ] 4.T.3 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 5: Cart and checkout — DEFERRED from free build
+
+**Goal:** Exclude online checkout/payment processing from the free build; provide only an owner-approved cash-on-delivery or contact-to-order path.  
+**Depends on:** Feature 4 DONE; `[!]` decision 0.2.20 for the approved no-cost order path. Online payments remain deferred and need separate future approval/scope.
+
+#### Frontend (F)
+- [!] 5.F.1 - Do not build online checkout/payment UI in the free build. Confirm whether the approved alternative is COD, contact-to-order, or both. Depends on: 0.2.20.
+- [ ] 5.F.2 - Build only the approved COD/contact-to-order customer flow and its loading, confirmation, error, and unavailable states. Depends on: 0.2.20.
+
+#### Backend (B)
+- [!] 5.B.1 - Do not add payment-provider APIs, payment SDKs, paid services, or payment-attempt models in the free build.
+- [ ] 5.B.2 - Implement only the approved no-cost COD/contact-to-order support, with server validation and persistence where required. Depends on: 0.2.20.
+- [ ] 5.B.3 - Connect the approved order flow to the real API and remove sample order data.
+
+#### Test (T)
+- [ ] 5.T.1 - Test the approved COD/contact-to-order journey, validation, confirmation, and failure states. Depends on: 0.2.20.
+- [ ] 5.T.2 - Verify no online payment provider, paid service, payment SDK, or payment credentials are included in the free build.
+- [ ] 5.T.3 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** the approved no-cost order path is implemented and its applicable F/B/T tasks pass. Online checkout remains DEFERRED and is not represented as implemented.
+
+---
+
+## Phase 3 â€” Parents/articles and Videos
+
+### Feature 6: Parents hub and articles
+
+**Goal:** Help parents discover approved educational and buying-guide content.  
+**Depends on:** Feature 4 DONE; Feature 5 DONE or formally deferred; approved article content sources from 0.2.9.
+
+#### Frontend (F)
+- [ ] 6.F.1 - Build Parents hub topic navigation for Parenting Tips, Newborn Care Guides, Baby Care Information, Child Development, Kidsâ€™ Learning & Activities, Parenting Articles, and Baby Product Buying Guides.
+- [ ] 6.F.2 - Build article list and detail layouts with title, summary/body, author, dates, topic, and imagery when supplied.
+- [ ] 6.F.3 - Add topic browsing controls for the approved article topics.
+- [ ] 6.F.4 - Add article search and filters for approved fields.
+- [ ] 6.F.5 - Show expert-reviewed status only when supporting reviewer information is available.
+- [ ] 6.F.6 - Add loading, empty, error, and not-found states.
+
+#### Backend (B)
+- [ ] 6.B.1 - Define Article and Topic data, including publication state and reviewer attribution.
+- [ ] 6.B.2 - Define and validate public article fields and topic relationships, including summary/body, author, dates, imagery, and related content/products when supplied.
+- [ ] 6.B.3 - Add validated public APIs for published article lists/details and topic filters.
+- [ ] 6.B.4 - Add search/filter support for approved article fields.
+- [ ] 6.B.5 - Exclude drafts/unpublished content and connect UI to the API; remove fixtures.
+
+#### Test (T)
+- [ ] 6.T.1 - Test each topic, search/filter, published/draft visibility, and not-found/error states.
+- [ ] 6.T.2 - Verify expert-review claims require reviewer credentials and review record.
+- [ ] 6.T.3 - Verify article fields, relationships, search/filter, draft privacy, and published/unpublished states against PRD requirements.
+- [ ] 6.T.4 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 7: Video gallery and detail
+
+**Goal:** Let visitors discover and watch approved product and parenting videos.  
+**Depends on:** Feature 6 DONE; approved videos, thumbnails, and related product records.
+
+#### Frontend (F)
+- [ ] 7.F.1 - Build gallery categories for demos, product reviews, tutorials, new-product showcases, parenting/baby-care, and vertical short-form videos.
+- [ ] 7.F.2 - Build video detail with title, description, player, and related product links.
+- [ ] 7.F.3 - Add consent-aware YouTube embed and fallback thumbnail/link for unavailable embeds.
+- [ ] 7.F.4 - Add loading, empty, error, and unavailable-player states.
+
+#### Backend (B)
+- [ ] 7.B.1 - Define Video data for provider/embed reference, thumbnail, aspect ratio, category, publication state, and product links.
+- [ ] 7.B.2 - Validate allowed providers/embed references and expose published-only list/detail APIs.
+- [ ] 7.B.3 - Connect gallery/detail to API and remove fixtures.
+
+#### Test (T)
+- [ ] 7.T.1 - Test video categories, published-only results, and detail routes.
+- [ ] 7.T.2 - Test blocked/failed embed fallback, consent behavior, vertical mobile layout, and related links.
+- [ ] 7.T.3 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+---
+
+## Phase 4 â€” Reviews
+
+### Feature 8: Customer reviews and submission
+
+**Goal:** Present authentic approved reviews and accept customer review submissions.  
+**Depends on:** Feature 7 DONE; `[!]` decisions 0.2.4, 0.2.6, and 0.2.9.
+
+#### Frontend (F)
+- [ ] 8.F.1 - Build Reviews page and product review panels with rating summaries.
+- [ ] 8.F.2 - Add review filtering, sorting, and pagination.
+- [ ] 8.F.3 - Build submission form for product, rating, and written feedback.
+- [ ] 8.F.4 - Add up to 3 review photos (JPG/PNG/WebP, 3 MB each, 15 MB total); do not offer video upload. Depends on: 0.1.7.
+- [ ] 8.F.5 - Show moderation-pending confirmation and verified-purchase label only when supplied by trusted API data.
+- [ ] 8.F.6 - Add loading, empty, validation, submission-success, and API-error states.
+
+#### Backend (B)
+- [ ] 8.B.1 - Define Review data for rating, content/media, moderation state, and order-match evidence.
+- [ ] 8.B.2 - Add public API that returns approved reviews only, with rating/filter/sort support.
+- [ ] 8.B.3 - Add validated/rate-limited review submission API; set new reviews to pending moderation.
+- [ ] 8.B.4 - Derive verified-purchase state only from trusted order data; reject client-supplied verification claims.
+- [ ] 8.B.5 - Validate real review-photo file type, count, per-file size, 15 MB submission total, and 25-megapixel cap; upload through server-signed Cloudinary requests and store only URL/public ID. Depends on: 0.1.7.
+- [ ] 8.B.6 - Connect review screens to real APIs and remove sample reviews from completed user paths.
+
+#### Test (T)
+- [ ] 8.T.1 - Verify pending/rejected reviews are private and approved genuine reviews are public.
+- [ ] 8.T.2 - Test rating aggregates, sort/filter, pagination, invalid submissions, media limits, and abuse controls.
+- [ ] 8.T.3 - Verify badge appears only with qualifying order evidence and sample data is never represented as real.
+- [ ] 8.T.4 - Verify review upload limits, actual file-type rejection, private storage policy where applicable, and no review-video upload path.
+- [ ] 8.T.5 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+---
+
+## Phase 5 â€” Complaints, Returns & Refunds, Contact and About Us
+
+### Feature 9: Complaint submission and secure tracking
+
+**Goal:** Let customers submit complaints, receive references, and securely check status.  
+**Depends on:** Feature 8 DONE; 0.1.7, 0.1.8, 0.2.4, 0.2.13, 0.2.15, 0.2.16, and approved case notification/content rules from 0.2.22.
+
+#### Frontend (F)
+- [ ] 9.F.1 - Build complaint form for name, phone, optional email, order ID, category, details, and optional image/document attachments.
+- [ ] 9.F.2 - Add client validation and accessible upload/progress/error states.
+- [ ] 9.F.3 - Show successful submission confirmation and returned complaint reference.
+- [ ] 9.F.4 - Build status lookup with email-OTP request, entry, error, and resend states.
+- [ ] 9.F.5 - Show privacy-safe case status only after identity verification.
+
+#### Backend (B)
+- [ ] 9.B.1 - Define Complaint, Attachment, StatusHistory, CaseMessage, and OtpChallenge records.
+- [ ] 9.B.2 - Add complaint API with server validation and non-guessable references; allow up to 3 JPG/PNG/WebP/PDF files, 5 MB each and 15 MB total.
+- [ ] 9.B.10 - Validate actual file type/size/count and 25-megapixel image cap; use server-signed Cloudinary uploads, authenticated/private delivery, and upload rate limits.
+- [ ] 9.B.3 - Add OTP request/verify endpoints; enforce short expiry, single use, attempt/resend limits, and non-enumerating responses.
+- [ ] 9.B.4 - Store OTP verifier securely; never store/log plaintext codes.
+- [ ] 9.B.5 - Add protected status lookup that requires verified identity; reference alone cannot reveal case data.
+- [ ] 9.B.6 - Configure Brevo SMTP using server-only environment variables and verified sender identity; never place credentials in source/Git. Depends on: 0.1.8, 0.2.13.
+- [ ] 9.B.7 - Send OTP and confirmation through Nodemailer/SMTP with approved minimal-content templates; preserve case/reference if email fails and support safe resend.
+- [ ] 9.B.8 - Record case status/message actor and timestamp; avoid logging unnecessary customer data.
+- [ ] 9.B.9 - Connect complaint UI to the real API and SMTP flow; remove mock records.
+
+#### Test (T)
+- [ ] 9.T.1 - Test valid/invalid submission, required fields, up to 3 allowed attachments, 5 MB per-file/15 MB total limits, file type verification, and API errors.
+- [ ] 9.T.7 - Verify complaint files use authenticated/private Cloudinary delivery, signed uploads, upload rate limiting, and are never returned as public links.
+- [ ] 9.T.2 - Test OTP expiry, single use, wrong code, attempt limits, resend limits, and enumeration resistance.
+- [ ] 9.T.3 - Test Brevo SMTP success/failure and rate limits; confirm mail failure does not discard a complaint or reference.
+- [ ] 9.T.4 - Verify one customer cannot access another customerâ€™s case or private data.
+- [ ] 9.T.5 - Verify status history records actor/time and email templates do not expose unnecessary sensitive details.
+- [ ] 9.T.6 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 10: Returns & Refunds policy, request, and tracking
+
+**Goal:** Explain approved return policies and let customers submit and track a request.  
+**Depends on:** Feature 9 DONE; `[!]` decision 0.2.3; 0.1.7, 0.1.8, 0.2.10, 0.2.15, and approved case notification/content rules from 0.2.22.
+
+#### Frontend (F)
+- [ ] 10.F.1 - Build policy page for approved eligibility, condition, time limits, exclusions, and instructions. Depends on: 0.2.3.
+- [ ] 10.F.2 - Build request form for name, phone, order ID, product, reason, condition, optional photos, and Return/Exchange/Refund choice.
+- [ ] 10.F.3 - Show request reference and confirmation after successful submission.
+- [ ] 10.F.4 - Build email-OTP status access and privacy-safe request status view.
+- [ ] 10.F.5 - Add loading, validation, error, empty, success, and unavailable states.
+
+#### Backend (B)
+- [ ] 10.B.1 - Define ReturnRequest, Attachment, CaseMessage, and StatusHistory data; persist only Cloudinary URL/public ID and file metadata for uploads.
+- [ ] 10.B.9 - Validate up to 4 JPG/PNG/WebP return photos, 5 MB each, 15 MB total, actual file type, and 25-megapixel cap; use signed uploads, private/authenticated delivery, and rate limits.
+- [ ] 10.B.2 - Add request API with server validation and approved policy rules. Depends on: 0.2.3.
+- [ ] 10.B.3 - Add secure status API using the approved customer verification method; reference alone grants no access.
+- [ ] 10.B.4 - Apply approved policy configuration consistently to customer copy and server-side eligibility. Depends on: 0.2.3.
+- [ ] 10.B.5 - Send confirmation, OTP, and case updates through shared Nodemailer/Brevo SMTP with rate limits; preserve request/reference on delivery failure.
+- [ ] 10.B.6 - Keep refund decision/status separate from money transfer; do not add gateway refunds without approval/provider requirements.
+- [ ] 10.B.7 - Record case status/message actor and timestamp.
+- [ ] 10.B.8 - Connect request/policy/status UI to real APIs; remove mock data.
+
+#### Test (T)
+- [ ] 10.T.1 - Test valid, invalid, incomplete, eligible, and ineligible requests against approved policy.
+- [ ] 10.T.2 - Test up to 4 allowed return photos, file type/size/count/aggregate limits, signed upload, private delivery, secure lookup, OTP lifecycle, and cross-customer privacy.
+- [ ] 10.T.3 - Test Brevo SMTP delivery/rate limits/failure and confirm requests/references persist after email failure.
+- [ ] 10.T.4 - Verify customer policy copy matches backend eligibility rules.
+- [ ] 10.T.5 - Verify case status history records actor/time.
+- [ ] 10.T.6 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]` and policy decision 0.2.3 is resolved.
+
+### Feature 11: Contact and About Us
+
+**Goal:** Provide approved company information and working contact channels.  
+**Depends on:** Feature 10 DONE; `[!]` decision 0.2.7 and contact details supplied.
+
+#### Frontend (F)
+- [ ] 11.F.1 - Build About Us using only approved brand/business facts. Depends on: 0.2.7.
+- [ ] 11.F.2 - Build Contact page with approved channels and business details.
+- [ ] 11.F.3 - Add inquiry form only if approved; include loading, validation, success, and error states.
+
+#### Backend (B)
+- [ ] 11.B.1 - Define inquiry record and validation if an inquiry form is approved.
+- [ ] 11.B.2 - Add a rate-limited inquiry API and delivery path if an inquiry form is approved.
+- [ ] 11.B.3 - Connect approved pages/form to real backend behavior and remove inquiry fixtures if inquiry submission is approved.
+
+#### Test (T)
+- [ ] 11.T.1 - Verify About Us/Contact use approved content and all contact links work.
+- [ ] 11.T.2 - If inquiry form is approved, test validation, persistence/delivery, and failure behavior.
+- [ ] 11.T.3 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`; optional inquiry work is resolved as approved or not applicable.
+
+---
+
+## Phase 6 â€” Staff authentication, Admin catalog, Admin content, Review moderation, Case management
+
+### Feature 12: Staff authentication and authorization
+
+**Goal:** Protect administration routes and APIs using authenticated staff sessions and roles.  
+**Depends on:** Features 1â€“11 DONE or formally deferred where conditional; 0.1.2, 0.1.3, 0.1.4, 0.1.9, and `[!]` decision 0.2.5.
+
+#### Frontend (F)
+- [ ] 12.F.1 - Build staff sign-in screen and admin shell.
+- [ ] 12.F.2 - Add session-expired, access-denied, and sign-out states.
+- [ ] 12.F.3 - Show role-appropriate actions without treating UI hiding as authorization.
+
+#### Backend (B)
+- [ ] 12.B.1 - Configure Better Auth session handling for the selected frontend/API deployment.
+- [ ] 12.B.2 - Define approved staff roles and permission map. Depends on: 0.2.5.
+- [ ] 12.B.3 - Implement server-side `requireRole`/equivalent middleware and resource-level checks.
+- [ ] 12.B.4 - Protect every admin endpoint and create safe initial admin provisioning.
+- [ ] 12.B.5 - Connect sign-in/session UI to the real auth service.
+- [ ] 12.B.6 - Verify session CSRF/origin protections and resource-level authorization requirements for the selected architecture.
+- [ ] 12.B.7 - Configure production domain email and SPF/DKIM for Brevo before launch. Depends on: 0.2.13.
+
+#### Test (T)
+- [ ] 12.T.1 - Test anonymous access denial and session expiry on UI/API.
+- [ ] 12.T.2 - Test each approved role against allowed and forbidden endpoints.
+- [ ] 12.T.3 - Verify unauthorized API requests are rejected even if UI controls are bypassed.
+- [ ] 12.T.4 - Verify SMTP and auth/session secrets are not exposed to the browser or logs.
+- [ ] 12.T.5 - Test selected CSRF/origin protections and resource-level authorization on protected APIs.
+- [ ] 12.T.6 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]` and staff roles are approved.
+
+### Feature 13: Admin catalog and navigation
+
+**Goal:** Allow authorized catalog staff to maintain storefront products and collections.  
+**Depends on:** Feature 12 DONE; Feature 2 DONE; dynamic navigation decision from 1.B.1.
+
+#### Frontend (F)
+- [ ] 13.F.1 - Build product list with search/filter and clear empty/error/loading states.
+- [ ] 13.F.2 - Build product create/edit form with field-level validation feedback.
+- [ ] 13.F.3 - Build category/collection management and product assignment UI.
+- [ ] 13.F.4 - Add image management for up to 6 JPG/PNG/WebP product images (5 MB each), preview, and publish/unpublish controls.
+- [ ] 13.F.5 - Add navigation/page editor only if dynamic management was selected.
+
+#### Backend (B)
+- [ ] 13.B.1 - Add role-protected product/category/collection CRUD and publication APIs.
+- [ ] 13.B.2 - Validate fields and product/category/collection references server-side.
+- [ ] 13.B.6 - Validate actual product-image type/count/size and 25-megapixel cap; use server-signed Cloudinary uploads and persist only URL/public ID.
+- [ ] 13.B.3 - Record actor/time in audit events for relevant changes.
+- [ ] 13.B.4 - If dynamic navigation was selected, add protected navigation/page write APIs.
+- [ ] 13.B.5 - Connect admin UI to real APIs and remove sample records.
+
+#### Test (T)
+- [ ] 13.T.1 - Test create/edit/publish/archive and confirm storefront reflects authorized changes.
+- [ ] 13.T.2 - Test invalid fields/references, role denial, max 6 product images, file type/5 MB/25-megapixel limits, signed upload, and audit records.
+- [ ] 13.T.3 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 14: Admin articles and videos
+
+**Goal:** Let authorized editors create, preview, and publish articles/videos.  
+**Depends on:** Feature 12 DONE; Features 6 and 7 DONE; approved editor permissions.
+
+#### Frontend (F)
+- [ ] 14.F.1 - Build article/video admin lists with status filters and empty/error/loading states.
+- [ ] 14.F.2 - Build article editor and preview for approved content fields.
+- [ ] 14.F.3 - Build video editor with provider/embed reference and related-product controls.
+- [ ] 14.F.4 - Add draft, publish, and unpublish actions with clear confirmation.
+
+#### Backend (B)
+- [ ] 14.B.1 - Add role-protected article/topic CRUD and publish APIs.
+- [ ] 14.B.2 - Add role-protected video CRUD and publish APIs with safe URL/provider validation.
+- [ ] 14.B.3 - Record editor, publication time, and audit events.
+- [ ] 14.B.4 - Store reviewer credentials and editorial review records only through an approved workflow; keep expert-reviewed designation unavailable until evidence is recorded. Depends on: 0.2.9.
+- [ ] 14.B.5 - Connect admin editors to real APIs and remove fixtures.
+
+#### Test (T)
+- [ ] 14.T.1 - Verify drafts are private and published items appear correctly on public pages.
+- [ ] 14.T.2 - Test editor permissions, invalid fields/URLs, related products, and audit history.
+- [ ] 14.T.3 - Verify expert-reviewed designation is unavailable without reviewer credentials and an editorial review record.
+- [ ] 14.T.4 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 15: Admin review moderation
+
+**Goal:** Let authorized moderators review submissions and control public review visibility.  
+**Depends on:** Feature 12 DONE; Feature 8 DONE; approved moderation policy from 0.2.9.
+
+#### Frontend (F)
+- [ ] 15.F.1 - Build pending/approved/rejected review queue and status filters.
+- [ ] 15.F.2 - Build review detail/media preview and moderation action controls.
+- [ ] 15.F.3 - Show purchase-verification evidence/status and moderation notes.
+
+#### Backend (B)
+- [ ] 15.B.1 - Add role-protected approve/reject APIs and validate allowed transitions.
+- [ ] 15.B.2 - Record moderator, timestamp, reason, and status history.
+- [ ] 15.B.3 - Reject purchase verification without trusted qualifying order evidence; do not support manual overrides.
+- [ ] 15.B.4 - Connect moderation UI to APIs and public review visibility.
+- [ ] 15.B.5 - Preserve reviewer credentials and review-record evidence before allowing an expert-reviewed designation.
+
+#### Test (T)
+- [ ] 15.T.1 - Test role checks and approve/reject visibility changes.
+- [ ] 15.T.2 - Verify evidence-backed badges, media access, and audit history.
+- [ ] 15.T.3 - Verify expert-reviewed labels appear only with reviewer credentials and a review record.
+- [ ] 15.T.4 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+### Feature 16: Admin complaint and return case management
+
+**Goal:** Give authorized support staff end-to-end control of customer cases and communication.  
+**Depends on:** Feature 12 DONE; Features 9 and 10 DONE; role/status/notification decisions resolved.
+
+#### Frontend (F)
+- [ ] 16.F.1 - Build complaint and return queues with search, status/date filters, and empty/error/loading states.
+- [ ] 16.F.2 - Build case detail with customer-visible fields, order reference, attachments, and status history.
+- [ ] 16.F.3 - Add assignment, priority, status update, and internal-note controls.
+- [ ] 16.F.4 - Add customer reply UI that clearly distinguishes internal notes from outgoing messages.
+- [ ] 16.F.5 - Require clear confirmation before sending a customer message.
+
+#### Backend (B)
+- [ ] 16.B.1 - Add role-protected queue/detail APIs with filters and pagination.
+- [ ] 16.B.2 - Add status transition validation, assignment, priority, and audit history APIs. Depends on: 0.2.22.
+- [ ] 16.B.3 - Enforce message visibility so internal notes cannot enter customer views/responses.
+- [ ] 16.B.4 - Send customer updates through Nodemailer/SMTP and record delivery outcome without losing case updates; support a safe retry path.
+- [ ] 16.B.5 - Connect case UI to real APIs and remove sample cases.
+- [ ] 16.B.6 - Add case categorization and assignment rules approved by the owner. Depends on: 0.2.22.
+
+#### Test (T)
+- [ ] 16.T.1 - Test complaint/return lifecycle, search/filter, assignment, status transitions, and permissions.
+- [ ] 16.T.2 - Verify internal notes/attachments are not exposed to customers or unauthorized roles.
+- [ ] 16.T.3 - Test Nodemailer success/failure and ensure failed delivery does not corrupt status history.
+- [ ] 16.T.4 - Verify actor/time audit records and customer-facing message content.
+- [ ] 16.T.5 - Verify categorized/assigned cases and safe email retry without duplicate or corrupted case history.
+- [ ] 16.T.6 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`.
+
+---
+
+## Phase 7 â€” Release readiness (Slice 17)
+
+### Feature 17: Release readiness
+
+**Goal:** Confirm the completed and approved scope is safe and ready to deploy.  
+**Depends on:** Features 1–16 DONE or formally deferred; public-launch hosting/domain/free-plan decisions resolved. Online checkout remains deferred.
+
+#### Frontend (F)
+- [ ] 17.F.1 - Review all customer journeys across mobile, tablet, and desktop.
+- [ ] 17.F.2 - Verify approved product/content/policy copy and genuine review data are ready for production.
+- [ ] 17.F.3 - Verify loading, empty, error, success, unavailable, and not-found states on key pages.
+
+#### Backend (B)
+- [ ] 17.B.1 - Confirm production environment variables and secrets are set server-side and excluded from source control.
+- [ ] 17.B.2 - Confirm database access, media storage permissions, retention, and backup/recovery configuration.
+- [ ] 17.B.3 - Confirm SMTP sender setup and monitoring; keep production and test credentials separate.
+- [ ] 17.B.4 - Confirm HTTPS, role protections, rate limits, and upload controls.
+- [ ] 17.B.5 - Confirm production monitoring, backup/recovery configuration, and rollback readiness.
+- [ ] 17.B.6 - Verify no payment-provider credentials, payment SDKs, or online checkout configuration are included in the free build.
+
+#### Test (T)
+- [ ] 17.T.1 - Run approved integrated smoke checks for navigation, catalog, content, reviews, and cases.
+- [ ] 17.T.2 - Verify checkout/payment remains deferred and no online payment path is exposed to customers.
+- [ ] 17.T.3 - Review accessibility, privacy, security, broken links, sample data, and production configuration.
+- [ ] 17.T.4 - Fix critical release defects and record known limitations.
+- [ ] 17.T.5 - Confirm release approval and verify deployment/rollback steps.
+- [ ] 17.T.6 - Run post-deploy smoke checks and record monitoring results.
+- [ ] 17.T.7 - Completion gate:
+  - [ ] Acceptance criteria and page states are understood.
+  - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
+  - [ ] Backend validates input and returns clear success/error responses.
+  - [ ] Data is saved, and authorization is enforced where needed.
+  - [ ] Frontend uses the real backend; no mock data remains.
+  - [ ] Main flow and important failure/empty cases pass.
+  - [ ] No critical accessibility, privacy, security or broken-link problem.
+  - [ ] Known limits are written down; the feature is marked done.
+
+**Done when:** all F, B, and T tasks are `[x]`, critical defects are closed, and release approval is recorded.
+
+---
+
+## Summary table
+
+| Feature | Frontend | Backend | Test | Status |
+|---|---|---|---|---|
+| 1. Storefront shell and navigation | [ ] | [ ] | [ ] | Not started |
+| 2. Product landing and collections | [ ] | [ ] | [ ] | Not started |
+| 3. Shop All search, filters, sorting | [ ] | [ ] | [ ] | Not started |
+| 4. Product details | [ ] | [ ] | [ ] | Not started |
+| 5. Cart/order path (online payments deferred) | [ ] | [ ] | [ ] | Deferred; COD/contact decision pending |
+| 6. Parents hub and articles | [ ] | [ ] | [ ] | Not started |
+| 7. Video gallery and detail | [ ] | [ ] | [ ] | Not started |
+| 8. Customer reviews and submission | [ ] | [ ] | [ ] | Not started |
+| 9. Complaint submission and tracking | [ ] | [ ] | [ ] | Not started |
+| 10. Returns & Refunds | [ ] | [ ] | [ ] | Blocked â€” policy required |
+| 11. Contact and About Us | [ ] | [ ] | [ ] | Blocked â€” approved content required |
+| 12. Staff authentication and authorization | [ ] | [ ] | [ ] | Blocked â€” role decisions required |
+| 13. Admin catalog and navigation | [ ] | [ ] | [ ] | Not started |
+| 14. Admin articles and videos | [ ] | [ ] | [ ] | Not started |
+| 15. Admin review moderation | [ ] | [ ] | [ ] | Not started |
+| 16. Admin complaint and return management | [ ] | [ ] | [ ] | Not started |
+| 17. Release readiness | [ ] | [ ] | [ ] | Not started |
+
+## Suggested task-board columns
+
+`Backlog` â†’ `Ready` â†’ `Frontend` â†’ `Backend/API` â†’ `Integration` â†’ `Integrated testing` â†’ `Done`
+
+
+
+
