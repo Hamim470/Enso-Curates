@@ -48,14 +48,56 @@
   - **Install-tree verification:** `npm-ls-key.txt` contains root `mongodb@7.9.1` and all Better Auth/Mongoose references show `7.9.1 deduped`. `server/package-lock.json` has `node_modules/mongodb` version `7.9.1` and no `node_modules/mongoose/node_modules/mongodb` entry. `npm-ls.txt` contains no invalid, extraneous, missing, or ERESOLVE markers.
   - **Vercel findings:** `vercel-check.txt` lists Node 22.x and says Express runs in one Vercel Function. Known limits: bundle max 250 MB; `express.static()` is ignored, so serve static files from `public/`. Vercel documentation copies conflict on Node 22 availability; see D-001 and blocked task 0.1.2a. The dashboard question does not block completion of this compatibility verification.
   - `*` Node 22 is listed in the supplied Vercel documentation, but dashboard confirmation is tracked separately in 0.1.2a.
-- [!] 0.1.2a Confirm Node 22.x in the Vercel dashboard dropdown (see D-001).
-- [ ] 0.1.3 Confirm whether frontend and Express API deploy separately and document local run commands. **Session note:** if separate origins are used, define cookie domain/attributes, credentialed CORS allowlist, and origin/CSRF protections for Better Auth session validation by Express.
-- [ ] 0.1.4 Define server-only environment-variable names and provide a safe example file without credentials.
-- [ ] 0.1.5 Define common API success/error response format and validation-error shape.
-- [ ] 0.1.6 Define shared API contracts and where they live; use the selected JavaScript/JSDoc approach if applicable.
+- [x] 0.1.2a Confirm Node 22.x in the Vercel dashboard dropdown (see D-001).
+  - Confirmed 2026-12-13: 22.x is available in the Vercel dropdown. Project default is 26.x; `server/package.json` engines `22.x` overrides it. Final check later: log `process.version` in the first deployed function.
+- [x] 0.1.3 Confirm separate Vercel deployment and document local run commands, environment names, and session boundary.
+  - **Deployment:** Two Vercel projects from this repository: frontend Root Directory `client`, production placeholder `https://yourdomain.com`; API Root Directory `server`, production placeholder `https://api.yourdomain.com`.
+  - **Local commands:** Client: `npm run dev` at `http://localhost:3000`. Server: `npm run dev` at `http://localhost:4000`. Planned server scripts are `dev = node --watch src/index.js` and `start = node src/index.js`; they are **PLANNED**, not present in `server/package.json`, and must be created in the server scaffold task if missing.
+  - **Environment variables (names only):** Client local and production: `NEXT_PUBLIC_API_URL` (local `http://localhost:4000`; production API placeholder `https://api.yourdomain.com`). Server local: `PORT`, `CLIENT_ORIGIN`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `MONGODB_URI` (local `PORT=4000`, `CLIENT_ORIGIN=http://localhost:3000`, `BETTER_AUTH_URL=http://localhost:4000`; secrets/connection strings supplied privately through environment). Server production: same names (`PORT` supplied by Vercel/runtime; `CLIENT_ORIGIN=https://yourdomain.com`; `BETTER_AUTH_URL=https://api.yourdomain.com`; secret and database URI supplied privately). No secret values are recorded here.
+  - **Session design:** Cookies are `httpOnly`, `secure` in production, and `SameSite=Lax`; enable Better Auth `advanced.crossSubDomainCookies` with the selected parent domain. Configure credentialed CORS for the exact `CLIENT_ORIGIN` only, never `*`; browser requests use `credentials: "include"`. Set Better Auth `trustedOrigins` to the frontend origin only. GET requests must not change state; custom session routes require origin validation and JSON-only requests. Mount the Better Auth handler before `express.json()` at `/api/auth/*splat` (Express 5.3.0). Express session checks use `auth.api.getSession` with `fromNodeHeaders` in a `requireRole` middleware to be built in Feature 12.
+  - **Fallback:** Until a custom parent domain exists, use a Vercel rewrite from frontend `/api/*` to the API, so the browser sees one origin. Do not rely on separate `*.vercel.app` addresses for login because Safari blocks third-party cookies.
+  - **Module/scripts check:** `server/package.json` declares `"type": "module"`, satisfying Better Auth's ESM requirement. It currently has no scripts; add the planned scripts during the server scaffold task.
+- [x] 0.1.4 Define server-only environment-variable names and provide a safe example file without credentials. **Git checks confirmed:** only `.env.example` is tracked; both `server/.env` and `client/.env` are ignored; no `.env` history was reported.
+  - **Repository layout:** client/ was a nested git repository; removed so the root repo tracks it.
+  - **Naming and handling:** use `UPPER_SNAKE_CASE`; server secrets must not use `NEXT_PUBLIC_`. Real local values belong only in ignored `.env` files. Vercel values belong in each project’s Environment Variables settings, separately for Production, Preview, and Development. Never reuse local secrets in production; rotate any secret ever committed or shared. Add every new variable to the relevant `.env.example` in the same change that starts using it.
+  - **Variable reference:**
+
+    | Variable | Used by | Required | Secret? | Purpose |
+    |---|---|---|---|---|
+    | `NODE_ENV` | Server | Yes | No | Runtime environment mode. |
+    | `PORT` | Server | Yes | No | Local/API listen port. |
+    | `CLIENT_ORIGIN` | Server | Yes | No | Exact allowed frontend origin for CORS. |
+    | `BETTER_AUTH_URL` | Server | Yes | No | Better Auth public/base URL. |
+    | `BETTER_AUTH_SECRET` | Server | Yes | Yes | Auth signing/encryption secret; generate locally, do not reuse across environments. |
+    | `COOKIE_DOMAIN` | Server | Production only | No | Shared parent domain for auth cookies; empty locally. |
+    | `MONGODB_URI` | Server | Yes | Yes | MongoDB connection string. |
+    | `SMTP_HOST` | Server | Yes when mail is enabled | No | SMTP host. |
+    | `SMTP_PORT` | Server | Yes when mail is enabled | No | SMTP port. |
+    | `SMTP_SECURE` | Server | Yes when mail is enabled | No | SMTP TLS mode. |
+    | `SMTP_USER` | Server | Yes when mail is enabled | Yes | SMTP login. |
+    | `SMTP_PASS` | Server | Yes when mail is enabled | Yes | SMTP credential. |
+    | `MAIL_FROM` | Server | Yes when mail is enabled | No | Sender display/address placeholder; provider/domain pending. |
+    | `OTP_TTL_MINUTES` | Server | Yes | No | OTP lifetime. |
+    | `OTP_MAX_ATTEMPTS` | Server | Yes | No | OTP attempt cap. |
+    | `OTP_RESEND_COOLDOWN_SECONDS` | Server | Yes | No | OTP resend cooldown. |
+    | `NEXT_PUBLIC_API_URL` | Client | Yes | No | Public API base URL; all `NEXT_PUBLIC_` values are visible to visitors. |
+
+  - Planned server-scaffold task: validate required environment variables at startup and refuse to start when a required value is missing; not implemented in this task.
+- [x] 0.1.5 Define common API success/error response format and validation-error shape. **Approved contract:** [docs/API_CONTRACT.md](./docs/API_CONTRACT.md) is the source of truth for response envelopes, status/code mappings, field errors, security, request IDs/logging, and frontend handling.
+- [x] 0.1.6 Define shared API contracts and where they live; use the selected JavaScript/JSDoc approach if applicable. **Completed together with 0.1.5. Contract:** [docs/API_CONTRACT.md](./docs/API_CONTRACT.md). **JSDoc typedef files are created in the scaffold tasks:** 1.B.8 (server) and 1.F.11 (client).
 - [x] 0.1.7 Use Cloudinary free plan for image/PDF files; store only URL and public ID in MongoDB. Enforce approved file types, per-file/count/submission limits, 25-megapixel image limit, private authenticated delivery for complaint/return files, server-signed uploads, and upload rate limits. Videos are YouTube embeds only; no video uploads in Release 1.
 - [x] 0.1.8 Select Brevo free SMTP with Nodemailer (300 emails/day); store SMTP login/key only in server-side `.env`, never code/Git; rate-limit email/OTP; preserve complaint/return records on mail failure; configure a domain sender with SPF/DKIM before launch.
-- [ ] 0.1.9 Confirm secure Better Auth session validation by the Express API if services deploy separately.
+- [x] 0.1.9 Confirm secure Better Auth session validation by the Express API if services deploy separately. **Installed package checks:** see table below. **Security design:** [docs/SESSION_SECURITY.md](./docs/SESSION_SECURITY.md). Design and installed packages verified. Runtime proof is covered by the Feature 12 test tasks.
+  | Check | Result | Evidence |
+  |---|---|---|
+  | Better Auth version and Node integration | PASS | `server/package.json`: `better-auth` 1.7.30; `better-auth/dist/integrations/node.d.mts` exports `toNodeHandler` and `fromNodeHeaders`. |
+  | Options types | PASS | `@better-auth/core/dist/types/init-options.d.mts` declares `secret`, `baseURL`, `trustedOrigins`, `session.expiresIn`, `session.updateAge`, `advanced.useSecureCookies`, `advanced.crossSubDomainCookies`, and `advanced.defaultCookieAttributes`. |
+  | Mongo adapter signature | PASS | `@better-auth/mongo-adapter/dist/index.d.mts`: `mongodbAdapter(db: Db, config?: MongoDBAdapterConfig)`; config `client?: MongoClient`. |
+  | Express route pattern | PASS | Express 5.3.0; use `/api/auth/*splat`. |
+  | ES modules | PASS | `server/package.json` has `"type": "module"`. |
+  | CORS dependency | PASS | `server/package.json` pins `cors` 2.8.6. |
+  | Admin/role plugin | PASS | `better-auth` exports `./plugins/admin`; installed `admin` accepts default/admin roles, access control, roles, and admin user IDs. Final role model remains open. |
+  - **Session security design:** Express validates sessions on every protected request; see linked document for trust boundary, cookie/CORS/CSRF policy, rate limits, deployment caveats, logging, and Feature 12 acceptance tests.
 - [ ] 0.1.10 Define development sample-data convention so fixtures cannot be mistaken for real reviews, sales, or inventory.
 - [ ] 0.1.11 Validate that the selected Vercel/runtime model supports the Express API and document the deployment decision.
 - [ ] 0.1.12 Restrict development/testing to approved free plans and open-source tools; ask before considering any paid service, package, API, or plan.
@@ -111,12 +153,19 @@
 - [ ] 1.F.6 - Add routes/links for all required top-level and secondary destinations; show clear placeholders until pages exist.
 - [ ] 1.F.7 - Add shared loading, empty/unavailable, error, and not-found presentation.
 - [ ] 1.F.8 - Apply approved visual assets and premium brand direction when supplied. Depends on: 0.2.7.
+- [ ] 1.F.9 - Add a shared API fetch helper that parses the envelope in [docs/API_CONTRACT.md](./docs/API_CONTRACT.md).
+- [ ] 1.F.10 - Add a form helper that maps `error.fields` messages to inputs.
+- [ ] 1.F.11 - Add matching JSDoc typedefs under `client/src/lib/`.
 
 #### Backend (B)
 - [ ] 1.B.1 - Decide whether navigation is static or managed as data. Depends on: 0.2.5.
 - [ ] 1.B.2 - If dynamic navigation is approved, define NavigationItem/Page fields and public-read contract. Depends on: 1.B.1.
 - [ ] 1.B.3 - If dynamic navigation is approved, implement the public navigation read endpoint and connect the frontend. Depends on: 1.B.2.
 - [ ] 1.B.4 - Remove navigation fixtures from the completed route if a dynamic API was selected. Depends on: 1.B.3.
+- [ ] 1.B.5 - Add success/error response helper functions matching [docs/API_CONTRACT.md](./docs/API_CONTRACT.md).
+- [ ] 1.B.6 - Add central error-handling middleware and a validation error mapper matching the contract.
+- [ ] 1.B.7 - Add requestId middleware that accepts or generates `X-Request-Id` and returns it in the response header and error body.
+- [ ] 1.B.8 - Add matching JSDoc typedefs under `server/src/contracts/`.
 
 #### Test (T)
 - [ ] 1.T.1 - Verify exact navigation labels/order, destination routes, dropdowns, and sticky behavior.
@@ -529,6 +578,11 @@
 - [ ] 12.B.5 - Connect sign-in/session UI to the real auth service.
 - [ ] 12.B.6 - Verify session CSRF/origin protections and resource-level authorization requirements for the selected architecture.
 - [ ] 12.B.7 - Configure production domain email and SPF/DKIM for Brevo before launch. Depends on: 0.2.13.
+- [ ] 12.B.8 - Configure Better Auth using the selected separate-deployment session design and installed Node integration.
+- [ ] 12.B.9 - Add `requireAuth` middleware that validates each protected request with `auth.api.getSession` and `fromNodeHeaders`.
+- [ ] 12.B.10 - Add `requireRole(...roles)` middleware using roles from the validated session or server-side database only.
+- [ ] 12.B.11 - Configure exact-origin credentialed CORS, Better Auth `trustedOrigins`, cookie attributes, and custom-route Origin/CSRF checks.
+- [ ] 12.B.12 - If needed by the installed package check, ensure the server scaffold uses ES modules and includes the CORS dependency; do not duplicate existing setup.
 
 #### Test (T)
 - [ ] 12.T.1 - Test anonymous access denial and session expiry on UI/API.
@@ -536,6 +590,23 @@
 - [ ] 12.T.3 - Verify unauthorized API requests are rejected even if UI controls are bypassed.
 - [ ] 12.T.4 - Verify SMTP and auth/session secrets are not exposed to the browser or logs.
 - [ ] 12.T.5 - Test selected CSRF/origin protections and resource-level authorization on protected APIs.
+- [ ] 12.T.7 - Test anonymous protected-route access returns 401.
+- [ ] 12.T.8 - Test a customer session on an admin route returns 403.
+- [ ] 12.T.9 - Test tampered or forged session cookies return 401.
+- [ ] 12.T.10 - Test expired sessions return 401.
+- [ ] 12.T.11 - Test a non-allowed credentialed origin is blocked with no matching `Access-Control-Allow-Origin` header.
+- [ ] 12.T.12 - Test a state-changing request with a wrong Origin returns 403.
+- [ ] 12.T.13 - Test sign-out invalidates the session and reusing the old cookie returns 401.
+- [ ] 12.T.14 - Test role changes and record whether access changes immediately or after re-login.
+- [ ] 12.T.15 - Test direct API access without the UI is denied identically.
+- [ ] 12.T.16 - Verify in browser DevTools that cookies have HttpOnly, Secure, SameSite, and correct Domain attributes.
+- [ ] 12.T.17 - Test that login persists in Safari on the production domain.
+- [ ] 12.T.18 - Test sign-in and session validation at runtime through Express using the installed Better Auth Node integration.
+- [ ] 12.T.19 - Verify rate limits on sign-in, session-sensitive, OTP, and case-lookup endpoints.
+- [ ] 12.T.20 - Verify `BETTER_AUTH_SECRET` is server-only, differs across environments, and never appears in logs or responses.
+- [ ] 12.T.21 - Verify session expiry/refresh settings and server-side sign-out invalidation.
+- [ ] 12.T.22 - Verify Vercel preview login behavior follows the documented allowlist/proxy policy.
+- [ ] 12.T.23 - Verify role change and disabled-user session behavior under the selected role model.
 - [ ] 12.T.6 - Completion gate:
   - [ ] Acceptance criteria and page states are understood.
   - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
