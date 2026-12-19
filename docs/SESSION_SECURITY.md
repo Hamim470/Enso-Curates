@@ -6,7 +6,31 @@ The Express API is the trust boundary. It must validate the Better Auth session 
 
 Deny access by default. Every route requires a valid session unless explicitly listed as public. Use `requireAuth` and `requireRole(...roles)` middleware. Return 401 (`UNAUTHENTICATED`) for missing or invalid sessions and 403 (`FORBIDDEN`) for insufficient permissions, using the envelope in [API_CONTRACT.md](./API_CONTRACT.md).
 
-Roles must come from server-side data: the validated session or database. Never trust roles from a request body, query, header, or localStorage. The role model and whether role changes apply immediately or after re-login remain to be confirmed in Feature 12.
+Roles must come only from server-side data: the validated Better Auth session or database. Never trust roles from a request body, query, header, or localStorage.
+
+## Approved role and permission model
+
+Release 1 uses two roles: `customer` as the default role and `admin` as the single owner/admin staff role. Implement the role model with the Better Auth `admin` plugin and a server-side role field. The role model is not inferred from UI controls or client input.
+
+### `admin`
+
+`requireRole('admin')` grants full management of:
+
+- Products and editorial content.
+- Review moderation and expert-review credentials.
+- Complaint and return case queues, assignment, priority, status updates, and private attachments.
+- Final refund/exchange approval.
+- User and staff role changes.
+
+### `customer`
+
+Authenticated customers use `requireAuth` plus ownership/resource checks for their own orders, complaint/return cases, and private attachments. Guest complaint/return tracking may use the verified Email OTP path approved in 0.2.4. Customers may submit reviews only for their own delivered orders.
+
+### Future support role
+
+If `support_agent` is added later, it may investigate, assign, and update case status/priority. It must not receive final refund/exchange approval or role-change authority; those actions remain exclusive to `admin`.
+
+Role changes and disabled-user behavior must be enforced in Feature 12 tests. Record whether access changes immediately or after re-login, and apply the behavior consistently in middleware/session validation.
 
 ## Cookies, CORS, and CSRF
 
@@ -22,9 +46,17 @@ Configure Better Auth `session.expiresIn` and `session.updateAge`, and verify ex
 
 Rate-limit sign-in, session-sensitive, OTP, and case-lookup endpoints. Keep `BETTER_AUTH_SECRET` at least 32 characters, configure Better Auth's `secret` from the server environment, and use different values for local, preview, and production. Never log or expose this secret.
 
+## Approved customer verification rules
+
+- Complaint and return case access requires either a Better Auth session whose account matches the case owner or a successful 6-digit Brevo email OTP challenge for the guest case's stored email address.
+- OTP values are short-lived, single-use, securely stored as verifiers, and protected by attempt and resend limits. OTP responses and case lookup responses must not disclose whether an email, account, order, or case exists.
+- Case references are identifiers only and never authorize access to case details or private attachments.
+- Review submission requires a valid Better Auth session plus a server-matched delivered order containing the reviewed product. Anonymous or guest submissions are not allowed.
+- Verified-purchase status for reviews is derived by the server from trusted order evidence; the browser or request body cannot establish or override it.
+
 ## Installed adapter and role plugin notes
 
-The installed `better-auth/plugins/admin` export provides a role/admin plugin with configurable default/admin roles, access control, and roles. The final choice between that plugin and custom/application-level roles remains open. The installed `@better-auth/mongo-adapter` signature is `mongodbAdapter(db: Db, config?: MongoDBAdapterConfig)`; its optional config accepts `client?: MongoClient`. How these will reuse Mongoose's underlying `Db` and `MongoClient` remains an open design decision.
+The installed `better-auth/plugins/admin` export provides the approved role/admin plugin for the `customer`/`admin` model. The installed `@better-auth/mongo-adapter` signature is `mongodbAdapter(db: Db, config?: MongoDBAdapterConfig)`; its optional config accepts `client?: MongoClient`. How these will reuse Mongoose's underlying `Db` and `MongoClient` remains an implementation design decision.
 
 ## Deployment and logging
 

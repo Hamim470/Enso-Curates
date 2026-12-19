@@ -28,11 +28,10 @@ Product success metrics and target values are not yet supplied. Candidate measur
 | Role | Needs |
 |---|---|
 | Guest shopper | Browse products and content, search/filter collections, read reviews, and find support information. |
-| Customer | Guest capabilities plus submit reviews/service requests and securely access their own request status. |
-| Content editor | Create and maintain articles/videos, prepare content for publication, and link related products. |
-| Support agent | Review, assign, update, and respond to complaints and return requests. |
-| Catalog manager | Maintain products, categories, collections, availability, and merchandising data. |
-| Administrator | Manage staff access/roles and all permitted administration areas. |
+| Customer | Authenticated account plus ownership checks for own orders/cases/attachments; submit reviews only for delivered orders. Guest case tracking may use the approved Email OTP path. |
+| Administrator | Full management through `requireRole('admin')`: products, editorial content, review moderation/expert credentials, complaint/return cases and attachments, final refund/exchange approvals, and role changes. |
+
+Release 1 does not create separate staff roles. If `support_agent` is added later, it may investigate, assign, and update case status/priority, but cannot approve refunds/exchanges or change roles.
 
 Administrative permissions must be enforced by the server/API, not only by hiding controls in the UI. A user must not access another customerâ€™s private request or personal data.
 
@@ -89,7 +88,7 @@ Products may expose Shop All, New Arrivals, Best Sellers, Bags & Accessories, an
 - Shop All must provide text search, category selection, approved filters, sorting, and pagination or equivalent progressive loading.
 - Search/filter state should be reflected in a shareable URL where practical and remain understandable on browser back/forward navigation.
 - New Arrivals must be based on product publication/availability dates.
-- Best Sellers must be derived from actual sales data. Until sales data is connected, label the page as a curated collection and do not claim measured sales ranking.
+- Best Sellers must be derived only from qualifying internal MongoDB order data. COD records require verified delivery; SSLCommerz records require server-validated IPN transactions. Exclude demo/sample fixtures and cancelled, returned, or refunded orders; rank by net item quantity for `Paid` or `Delivered` orders. If no real qualifying sales exist, label the collection curated and do not claim measured sales ranking.
 - Collection pages must support Offers/Discount, Trending, Infant, Baby, Boys, Girls, Special Child, Bags & Accessories, and Lifestyle.
 - Product details must show available name, images, description, price/currency, availability, category/collection, and related reviews/videos when records exist.
 - Catalog journeys must show loading, no-results/empty, API-error, unavailable-product, and not-found states.
@@ -116,8 +115,9 @@ Products may expose Shop All, New Arrivals, Best Sellers, Bags & Accessories, an
 
 - Reviews and product pages must display approved product ratings and written feedback, with filtering and sorting.
 - Customers may submit a product rating, written feedback, and up to 3 JPG, PNG, or WebP review photos; each file is limited to 3 MB and each submission to 15 MB total. Review video uploads are not supported.
+- Review submission requires a Better Auth account session plus a matching delivered order in the database containing the reviewed product; anonymous or guest submissions are not allowed. The server derives verified-purchase status and rejects client-supplied claims.
 - New reviews remain pending moderation until approved; pending/rejected reviews must not appear publicly.
-- Show â€œVerified purchaseâ€ only when matched to qualifying order data; client-submitted claims cannot establish verification.
+- Show “Verified purchase” only when the authenticated `userId` and `productId` match a non-demo MongoDB order in `Paid` or `Delivered` status; cancelled/refunded orders do not qualify. Client-submitted claims cannot establish verification.
 - Do not present fabricated reviews as genuine. Development fixtures must be clearly non-production.
 - Review flows must include validation, loading, success, duplicate/abuse handling, and error states.
 
@@ -126,7 +126,7 @@ Products may expose Shop All, New Arrivals, Best Sellers, Bags & Accessories, an
 - The complaint form must accept customer name, phone, optional email, order ID, complaint category, details, and up to 3 optional JPG, PNG, WebP, or PDF attachments.
 - Each complaint file is limited to 5 MB and the total attachment payload per submission to 15 MB. Validate real file type, size, count, and request content on the server.
 - On successful submission, persist the complaint and return a unique, non-guessable reference; display confirmation and the reference.
-- Customers must verify identity before accessing case details. One supported approach is reference plus email OTP; reference alone must never reveal private case details.
+- Customers must verify identity before accessing case details. Signed-in customers use a Better Auth session matched to the case owner; guest-order cases use a 6-digit Brevo email OTP sent to the case email. A reference alone must never reveal private case details.
 - Use Nodemailer with Brevo free SMTP (3,000 emails/day) for email OTP and complaint confirmations/updates when an email is available. Sender name: Enso Curates. Current sender address: mdjohirulislamhamim@gmail.com. SMS is excluded unless a separate provider is selected.
 - Rate-limit email/OTP delivery per user and destination to protect the Brevo free daily sending limit.
 - OTPs must be short-lived, single-use, rate-limited, securely stored/compared, and excluded from logs. Responses must not reveal whether an email/account exists.
@@ -136,11 +136,11 @@ Products may expose Shop All, New Arrivals, Best Sellers, Bags & Accessories, an
 
 ### 5.7 Returns, exchanges, and refunds
 
-- The public policy page must show owner-approved eligibility, product-condition rules, return time limit, exclusions, refund/exchange rules, and instructions. Unknown policy values must not be invented.
+- The public policy page must show the owner-approved policy: requests within 7 days of `deliveredAt`; eligibility for unopened/unused items with original packaging and tags, or defective/damaged-on-arrival/wrong-item deliveries; opened-but-unused items only with complete undamaged packaging, tags, and accessories; exclusions for hygiene/personal-use, clearance/final-sale, and customer-used/damaged items except verified arrival defects or wrong-item delivery; stock-dependent exchange with refund fallback; and staff/admin approval before refund.
 - The request form must accept customer name, phone, order ID, product name, reason, product condition, up to 4 optional JPG, PNG, or WebP supporting photos, and preferred resolution (Return, Exchange, Refund).
 - Each return photo is limited to 5 MB and the total attachment payload per submission to 15 MB. Validate real file type, size, and count on the server.
 - On successful submission, persist the request and provide a unique reference and confirmation.
-- Customers must verify identity before seeing request details; reference alone must not expose personal/order information. Email OTP may be used.
+- Customers must verify identity before seeing request details. Signed-in customers use a Better Auth session matched to the case owner; guest-order cases use the approved 6-digit Brevo email OTP challenge. Reference alone must not expose personal/order information.
 - Send confirmation, OTP, and case updates through Nodemailer/Brevo SMTP when an email is available. Email failure must not lose the request/reference.
 - Rate-limit email/OTP delivery so a customer cannot exhaust the daily sending allowance.
 - Rate-limit email/OTP delivery so a customer cannot exhaust the daily sending allowance.
@@ -397,16 +397,16 @@ Online checkout and payment processing are excluded from the free build. The fre
 
 These are open questions, not assumed business facts:
 
-- What is the approved business description, brand story, and source for About Us content?
+- About Us/brand content is resolved by 0.2.7 and sourced from this PRD, with approved copy summarized in [docs/ABOUT_CONTENT.md](./docs/ABOUT_CONTENT.md).
 - Which markets and languages launch first, and what currencies/tax/shipping rules apply?
 - Which owner-approved no-cost order path is required: cash on delivery, contact-to-order, or both? Online payments remain deferred from the free build.
 - Who owns the Brevo account, and has mdjohirulislamhamim@gmail.com been verified in Brevo? Before launch, replace/use a domain email sender and configure SPF/DKIM.
-- What are the exact return/exchange/refund eligibility rules and time limits?
-- How do customers verify identity for complaint/return tracking and review submission: account sign-in, email OTP, or another method?
-- Which staff roles exist, and what actions/approvals can each role perform?
-- What data source supports actual sales rankings and verified-purchase matching?
-- Where are product images, video assets, and customer attachments stored; what file limits and retention periods apply?
-- What are the review moderation, expert-review credentialing, and editorial approval policies?
+- Return/exchange/refund policy resolved by 0.2.3: see [docs/RETURN_POLICY.md](./docs/RETURN_POLICY.md).
+- Customer identity verification is resolved by 0.2.4 and 0.2.16: case tracking uses a matched Better Auth session or guest-email OTP; review submission requires session authentication plus a matching delivered order.
+- Staff role model resolved by 0.2.5: Release 1 uses `customer` and `admin`; only `admin` may perform final administration and approval actions.
+- Actual sales rankings and verified-purchase matching are resolved by 0.2.6: use non-demo MongoDB orders with verified COD delivery or server-validated SSLCommerz IPN evidence.
+- Product data and imagery sources are resolved by 0.2.8: supplier/manufacturer catalogs and owner-authorized imagery require `admin` approval; product images use the approved Cloudinary limits. Video assets and attachment retention periods remain separately governed.
+- Review moderation, expert-review credentialing, and editorial approval are resolved by 0.2.9: pre-moderated reviews require `admin` approve/reject audit actions; Expert-reviewed evidence is mandatory; and editorial/medical-health-parenting claims require `admin` approval and authoritative fact-check evidence.
 - Which case statuses, response expectations, escalation rules, and notification preferences are required?
 - What budget, deadline, team capacity, and launch success targets apply?
 - Are proposed framework versions and Vercel deployment compatible with actual runtime constraints?
@@ -445,7 +445,7 @@ These are open questions, not assumed business facts:
 
 1. Which market(s), launch language(s), and currency/currencies are in scope?
 2. Which order, inventory, and shipping data sources support the free COD/contact-to-order path? Online payment remains deferred.
-3. What are the exact return/exchange/refund policies and the customer identity-verification method?
+3. The exact return/exchange/refund policies are resolved by 0.2.3; the customer identity-verification method remains open.
 4. Who owns/configures the Brevo account, and who will monitor delivery and configure the launch domain sender with SPF/DKIM?
 5. What are the release deadline/budget and the measurable launch-success targets?
 

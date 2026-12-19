@@ -98,40 +98,41 @@
   | CORS dependency | PASS | `server/package.json` pins `cors` 2.8.6. |
   | Admin/role plugin | PASS | `better-auth` exports `./plugins/admin`; installed `admin` accepts default/admin roles, access control, roles, and admin user IDs. Final role model remains open. |
   - **Session security design:** Express validates sessions on every protected request; see linked document for trust boundary, cookie/CORS/CSRF policy, rate limits, deployment caveats, logging, and Feature 12 acceptance tests.
-- [ ] 0.1.10 Define development sample-data convention so fixtures cannot be mistaken for real reviews, sales, or inventory.
-- [ ] 0.1.11 Validate that the selected Vercel/runtime model supports the Express API and document the deployment decision.
-- [ ] 0.1.12 Restrict development/testing to approved free plans and open-source tools; ask before considering any paid service, package, API, or plan.
-- [ ] 0.1.13 Configure MongoDB Atlas Free, Brevo free SMTP with Nodemailer, Cloudinary free plan, and Vercel Hobby for development/testing, subject to account setup and current terms.
-- [ ] 0.1.14 Record and monitor owner-provided limits: MongoDB 0.5 GB and 100 operations/second, Brevo 300 emails/day, and Cloudinary 25 credits/month.
-- [ ] 0.1.18 Configure Cloudinary upload policy from decision 0.1.7: JPG/PNG/WebP images; PDF only for complaints; reject SVG/GIF/video and all other types. Enforce image max 25 megapixels.
-- [ ] 0.1.19 Enforce per-use file limits from decision 0.1.7: product image 5 MB (max 6); review photo 3 MB (max 3); complaint file 5 MB (max 3); return photo 5 MB (max 4); max 15 MB per submission.
-- [ ] 0.1.20 Require server-signed Cloudinary uploads, real file-type/size/count validation, upload rate limits, and private authenticated delivery for complaint/return files.
-- [!] 0.1.15 Confirm no-cost public-launch hosting because Vercel Hobby is development/testing only and non-commercial under the owner’s constraint. Open question: what hosting is approved for public launch?
-- [!] 0.1.16 Confirm whether a custom domain is required and what no-cost option is approved. Open question: which domain should be used and is it free?
-- [!] 0.1.17 Reconfirm free-plan limits and sufficiency before launch. Open question: do current free limits meet expected usage?
+- [x] 0.1.10 Define development sample-data convention so fixtures cannot be mistaken for real reviews, sales, or inventory. Convention: [docs/SAMPLE_DATA_CONVENTION.md](./docs/SAMPLE_DATA_CONVENTION.md). Fixture creation and runtime verification remain in the respective feature tasks.
+- [x] 0.1.11 Validate that the selected Vercel/runtime model supports the Express API and document the deployment decision. **Decision:** [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md). Verified Vercel facts are separated from scaffold/dashboard tasks that remain for implementation and first deployment.
+- [x] 0.1.12 Restrict development/testing to approved free plans and open-source tools; ask before considering any paid service, package, API, or plan. Policy: [docs/FREE_TIER_POLICY.md](./docs/FREE_TIER_POLICY.md). Inventory and limits are recorded; current terms/quotas must be reconfirmed before use or launch.
+- [x] 0.1.13 Configure MongoDB Atlas Free, Brevo free SMTP with Nodemailer, Cloudinary free plan, and Vercel Hobby for development/testing, subject to account setup and current terms. Owner confirmed the four accounts are set up. Required keys are present and non-empty in `server/.env` and `client/.env.local` (key names only checked); local environment files are ignored by Git. `COOKIE_DOMAIN` is empty locally as allowed by `server/.env.example`; reconfirm current provider terms and quotas before use/launch.
+- [x] 0.1.14 Record and monitor owner-provided limits: MongoDB 0.5 GB and 100 operations/second, Brevo 300 emails/day, and Cloudinary 25 credits/month. Limits, dashboard monitoring, 75% warning / 80% escalation thresholds, and the explicit-owner-approval cost rule are documented in [docs/FREE_TIER_POLICY.md](./docs/FREE_TIER_POLICY.md).
+- [x] 0.1.21 Create the minimal Express 5 ESM server scaffold for local development and Vercel, with the API envelope, health route, safe error handling, request IDs, initial JSDoc contracts, and built-in Node smoke tests. Upload-specific packages and code remain separate for tasks 0.1.18-0.1.20. Test: `node --test` from `server/`.
+- [x] 0.1.18 Configure Cloudinary upload policy from decision 0.1.7: JPG/PNG/WebP images; PDF only for complaints; reject SVG/GIF/video and all other types. Enforce image max 25 megapixels. Server validation uses magic-byte detection and image dimensions; `node --test` passes all upload-policy and server smoke tests.
+- [x] 0.1.19 Enforce per-use file limits from decision 0.1.7: product image 5 MB (max 6); review photo 3 MB (max 3); complaint file 5 MB (max 3); return photo 5 MB (max 4); max 15 MB per submission. Submission validation and Multer limits are covered by passing boundary, overflow, empty-file, and unknown-context tests.
+- [x] 0.1.20 Require server-signed Cloudinary uploads, real file-type/size/count validation, upload rate limits, and private authenticated delivery for complaint/return files. Offline mocked security tests pass with `node --test`.
+- [x] 0.1.15 Record approved $0 commercial public-launch hosting: Cloudflare Pages/Workers Free for `client/` and Oracle Cloud Always Free VM for `server/`; Vercel Hobby remains development/testing only. Oracle card identity verification and PM2/Nginx setup are required at launch. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+- [x] 0.1.16 Record domain decision: use provider-hosted free subdomains; no paid custom domain required. Keep `COOKIE_DOMAIN` empty for `pages.dev`/`workers.dev`; consider Cloudflare `/api/*` proxy if same-origin cookies are needed. See [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md).
+- [x] 0.1.17 Record owner-confirmed free-tier sufficiency for initial soft launch: Atlas M0 0.5 GB/100 ops/sec, Brevo 300 emails/day, Cloudinary 25 credits/month. Monitor at 75–80%; no paid upgrade without explicit owner approval. See [docs/FREE_TIER_POLICY.md](./docs/FREE_TIER_POLICY.md).
 
 ### 0.2 Product-owner decisions (blocked until answered)
 
-- [!] 0.2.1 Confirm launch markets, languages, currencies, tax, and shipping rules. **Open question:** which markets/languages/currencies launch first?
-- [x] 0.2.2 Exclude online checkout/payment from the free build; online payment requires separate future approval and is deferred.
-- [!] 0.2.3 Confirm return/exchange/refund eligibility, condition rules, exclusions, and time limits. **Open question:** what exact policy values should the system enforce?
-- [!] 0.2.4 Choose customer identity verification for case tracking and review submission. **Open question:** account sign-in, email OTP, or another approved method?
-- [!] 0.2.5 Define staff roles and action/approval permissions. **Open question:** which roles exist and what may each role do?
-- [!] 0.2.6 Identify trusted order/sales data for Best Sellers and purchase verification. **Open question:** which source provides actual sales and order-match evidence?
-- [!] 0.2.7 Approve About Us/brand content. Open question: what approved business description and brand story should be published?
-- [!] 0.2.8 Identify trusted product data and imagery sources. Open question: who supplies approved product descriptions and images?
-- [!] 0.2.9 Define review moderation, expert-review credentials, and editorial approval rules.
+- [x] 0.2.1 Confirm launch markets, languages, currencies, tax, and shipping rules. Confirmed: Bangladesh (`BD`) only; English (`en`) and Bengali (`bn`); Bangladeshi Taka (`BDT`, `৳`); VAT calculated and added separately at checkout (exact rate/rules configured later); Bangladesh-wide Inside Dhaka / Outside Dhaka flat-rate shipping with Cash on Delivery (COD) enabled (exact rates and ETAs configured later).
+- [x] 0.2.2 Confirm approved payment and order-confirmation setup: COD is enabled at $0 COD cost; free `wa.me`/`m.me` deep-link confirmation uses pre-filled order summaries; SSLCommerz uses the owner-provisioned free Sandbox for development and may switch to a live merchant account at launch (live fees approved by the owner). Server-side IPN/validation must verify status, amount, and `BDT` (`৳`) before marking paid.
+- [x] 0.2.3 Confirm return/exchange/refund eligibility, condition rules, exclusions, and time limits. Confirmed: 7-day request window from `deliveredAt`; unopened/unused items with packaging/tags, opened-unused only with complete packaging/tags/accessories, or defective/damaged-on-arrival/wrong-item deliveries are eligible. Hygiene/personal-use, clearance/final-sale, and customer-used/damaged items are excluded except verified arrival defects or wrong-item delivery. Allow up to 4 private JPG/PNG/WebP photos, 5 MB each and 25 MP maximum. Exchanges require stock, otherwise refund. Refund in 5–7 business days after staff inspection/approval via original SSLCommerz method or bank/MFS for COD. Staff/admin review and approve/reject every request; no automatic unreviewed refunds. See [docs/RETURN_POLICY.md](./docs/RETURN_POLICY.md).
+- [x] 0.2.4 Choose customer identity verification for case tracking and review submission. Confirmed: case tracking uses a Better Auth account session matching the case owner or a 6-digit Brevo email OTP for guest orders sent to the case email, with expiry, single use, attempt/resend limits, and secure storage; a reference alone never exposes details or private attachments. Review submission requires an authenticated Better Auth session plus a matching delivered order containing the product; no anonymous/guest review submission is allowed and every review carries server-derived verified-purchase backing.
+- [x] 0.2.5 Define staff roles and action/approval permissions. Confirmed Release 1 roles are `customer` (default) and `admin` (single owner/admin staff role) via Better Auth `admin` plugin/server-side role field. `admin` may manage products, editorial content, review moderation/expert credentials, complaint/return cases and private attachments, final refund/exchange approvals, and user/staff role changes. `customer` may access own orders/cases/attachments with ownership or approved guest OTP and submit reviews only for own delivered orders. Future `support_agent` may investigate, assign, update status/priority; only `admin` may approve refunds/exchanges or change roles.
+- [x] 0.2.6 Identify trusted order/sales data for Best Sellers and purchase verification. Confirmed: internal MongoDB `orders` is authoritative, excluding `isDemo === true` and all demo/sample fixtures. COD sales require verified delivery; SSLCommerz sales require server-validated IPN transactions. Best Sellers rank net item quantities only from non-demo `Paid` or `Delivered` orders, excluding cancelled/returned/refunded orders, and use no sales-backed claim if no real qualifying sales exist. Verified Purchase requires authenticated `userId` plus matching `productId` in a non-demo `Paid` or `Delivered` order, excluding cancelled/refunded orders.
+- [x] 0.2.7 Approve About Us/brand content. Confirmed: `PRD.md` is the authoritative approved source, with approved copy summarized in [docs/ABOUT_CONTENT.md](./docs/ABOUT_CONTENT.md). No unstated founding date, founder biography, location, or other factual claim is included.
+- [x] 0.2.8 Identify trusted product data and imagery sources. Confirmed: descriptions, pricing, and availability come from verified supplier/manufacturer catalogs and are explicitly reviewed/approved/updated by `admin` before publishing. Imagery uses owner original photography or authorized supplier/manufacturer assets only; web-scraped/unlicensed images are rejected. Product images use server-signed Cloudinary uploads as JPG/PNG/WebP, maximum 25 MP, 5 MB each, maximum 6 per product; PDFs/SVGs/GIFs/videos are prohibited. `admin` verifies authorization and publication.
+- [x] 0.2.9 Define review moderation, expert-review credentials, and editorial approval rules. Confirmed: verified delivered-order reviews start `pending` and stay hidden until `admin` approves/rejects; moderation records actor `admin` ID, timestamp, and required rejection reason. Only `admin` may grant/revoke `"Expert-reviewed"` when reviewer name, qualification/role, verification source/evidence, approval timestamp, and approving `admin` ID are stored; fabrication is prohibited. All editorial content requires explicit `admin` approval; medical/health/parenting claims require authoritative citations and explicit `admin` fact-check sign-off.
 - [!] 0.2.10 Define complaint/return case statuses, response expectations, escalation, customer notification preferences, and retention periods.
 - [!] 0.2.11 Define budget, deadline, team capacity, success measures, and target values.
 - [!] 0.2.12 Confirm privacy, consumer, accessibility, and data-retention obligations for launch markets.
 - [!] 0.2.13 Confirm Brevo account owner and verified sender address. **Open question:** who owns the Brevo account, and what domain email will be verified as the sender?
 - [!] 0.2.14 Decide whether SMS is required and select a provider only if approved. Open question: should any customer flow support SMS OTP or notifications?
 - [!] 0.2.15 Decide how customers provide/retrieve an email for OTP and notifications where form email is optional or absent.
-- [!] 0.2.16 Confirm customer verification for review submission separately from case tracking.
+- [x] 0.2.16 Confirm customer verification for review submission separately from case tracking. Confirmed: account sign-in plus server-matched delivered order containing the product; no anonymous or unverified guest submission.
 - [!] 0.2.17 Confirm launch success metrics and target values.
 - [!] 0.2.18 Confirm runtime/hosting architecture is acceptable for the selected deployment and session boundary. Depends on: 0.1.11.
-- [x] 0.2.19 Defer online checkout and payment processing from the free build; do not implement a payment gateway.
-- [!] 0.2.20 Confirm the approved free-build order path: cash on delivery, contact-to-order, or both. Do not invent delivery charges or order policies.
+- [x] 0.2.19 Record SSLCommerz as a conditional Sandbox-to-Live feature; COD is approved as a no-cost Release 1 order path, and no payment gateway is required for COD-only confirmation.
+- [x] 0.2.20 Confirm the Release 1 order path: COD at $0 COD cost plus free WhatsApp and Messenger click-to-confirm links using pre-filled order summaries. Keep exact delivery charges and cancellation policy separate until approved.
 - [!] 0.2.21 Define case, OTP, account, and attachment retention/deletion periods. **Open question:** how long should each data class be retained, and when must it be deleted?
 - [!] 0.2.22 Confirm support categorization, assignment, response targets, escalation, and customer notification rules. **Open question:** how should cases be categorized/assigned and what response and escalation rules apply?
 
@@ -204,12 +205,12 @@
 - [ ] 2.F.8 - Build the Best Sellers view with a curated label until actual sales-ranking data is available.
 
 #### Backend (B)
-- [ ] 2.B.1 - Define Product, Category, and Collection fields and relationships from the PRD.
+- [ ] 2.B.1 - Define Product, Category, and Collection fields and relationships from the PRD, including approved source/authorization metadata for catalog publishing.
 - [ ] 2.B.2 - Add server validation for product/category/collection fields and publication state.
 - [ ] 2.B.3 - Add public API for published product collections and pagination.
 - [ ] 2.B.4 - Exclude unpublished/unavailable items from public responses.
 - [ ] 2.B.5 - Sort New Arrivals by product publication/availability date.
-- [ ] 2.B.6 - Use trusted sales data for Best Sellers or return a curated collection without measured-ranking claims.
+- [ ] 2.B.6 - Calculate Best Sellers only from net item quantities in non-demo MongoDB orders with `Paid` or `Delivered` status, excluding cancelled/returned/refunded orders and demo fixtures; return a curated collection with no sales-backed claim if no qualifying sales exist.
 - [ ] 2.B.7 - Connect collection, New Arrivals, and Best Sellers views to the real API and remove sample data.
 - [ ] 2.B.8 - Paginate product results and enforce sensible query/result limits for MongoDB Atlas Free capacity.
 
@@ -217,7 +218,7 @@
 - [ ] 2.T.1 - Verify every required collection returns only intended published/available products.
 - [ ] 2.T.2 - Verify empty collection, invalid collection, loading, API failure, and pagination behavior.
 - [ ] 2.T.3 - Verify product cards and collection layouts across mobile, tablet, and desktop.
-- [ ] 2.T.4 - Verify New Arrivals date ordering and that Best Sellers is sales-backed or labeled curated.
+- [ ] 2.T.4 - Verify New Arrivals date ordering and that Best Sellers uses only qualifying COD/SSLCommerz order evidence or is labeled curated.
 - [ ] 2.T.5 - Verify pagination and query caps prevent oversized result sets.
 - [ ] 2.T.6 - Completion gate:
   - [ ] Acceptance criteria and page states are understood.
@@ -296,23 +297,25 @@
 
 **Done when:** all F, B, and T tasks are `[x]`.
 
-### Feature 5: Cart and checkout — DEFERRED from free build
+### Feature 5: Cart and checkout — COD and conditional SSLCommerz Sandbox/Live
 
-**Goal:** Exclude online checkout/payment processing from the free build; provide only an owner-approved cash-on-delivery or contact-to-order path.  
-**Depends on:** Feature 4 DONE; `[!]` decision 0.2.20 for the approved no-cost order path. Online payments remain deferred and need separate future approval/scope.
+**Goal:** Provide owner-approved COD checkout and free WhatsApp/Messenger order confirmation, plus conditional SSLCommerz Sandbox development and validated Live launch support.  
+**Depends on:** Feature 4 DONE; 0.2.2 and 0.2.20 are resolved. SSLCommerz Live depends on launch readiness and approved merchant/account status.
 
 #### Frontend (F)
-- [!] 5.F.1 - Do not build online checkout/payment UI in the free build. Confirm whether the approved alternative is COD, contact-to-order, or both. Depends on: 0.2.20.
-- [ ] 5.F.2 - Build only the approved COD/contact-to-order customer flow and its loading, confirmation, error, and unavailable states. Depends on: 0.2.20.
+- [ ] 5.F.1 - Build COD checkout with loading, confirmation, error, unavailable, and no-COD-cost states; use only approved delivery data. Depends on: 0.2.20.
+- [ ] 5.F.2 - Add free `wa.me` and `m.me` click-to-confirm links with pre-filled order-summary text and configured public contact values. No Meta Business API or per-message service.
+- [ ] 5.F.3 - Add conditional SSLCommerz checkout entry only when sandbox/live configuration is available; keep live credentials out of the browser.
 
 #### Backend (B)
-- [!] 5.B.1 - Do not add payment-provider APIs, payment SDKs, paid services, or payment-attempt models in the free build.
-- [ ] 5.B.2 - Implement only the approved no-cost COD/contact-to-order support, with server validation and persistence where required. Depends on: 0.2.20.
+- [ ] 5.B.1 - Implement COD and contact-confirmation order support with server validation and persistence.
+- [ ] 5.B.2 - Implement SSLCommerz Sandbox session init for development and Live session init only after launch approval. Use server-only store credentials and approved environment-mode switches.
+- [ ] 5.B.4 - Implement SSLCommerz return/IPN handling and server-side Validation API verification for transaction status, amount, and `BDT` (`৳`) currency before marking an order paid.
 - [ ] 5.B.3 - Connect the approved order flow to the real API and remove sample order data.
 
 #### Test (T)
-- [ ] 5.T.1 - Test the approved COD/contact-to-order journey, validation, confirmation, and failure states. Depends on: 0.2.20.
-- [ ] 5.T.2 - Verify no online payment provider, paid service, payment SDK, or payment credentials are included in the free build.
+- [ ] 5.T.1 - Test COD, `wa.me`/`m.me` confirmation, validation, confirmation, unavailable, and failure states.
+- [ ] 5.T.2 - Test Sandbox init and validation success/failure; test wrong status, amount, and currency rejection and Live-credential exclusion from development.
 - [ ] 5.T.3 - Completion gate:
   - [ ] Acceptance criteria and page states are understood.
   - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
@@ -403,7 +406,7 @@
 ### Feature 8: Customer reviews and submission
 
 **Goal:** Present authentic approved reviews and accept customer review submissions.  
-**Depends on:** Feature 7 DONE; `[!]` decisions 0.2.4, 0.2.6, and 0.2.9.
+**Depends on:** Feature 7 DONE; 0.2.4, 0.2.6, 0.2.9, and 0.2.16 resolved.
 
 #### Frontend (F)
 - [ ] 8.F.1 - Build Reviews page and product review panels with rating summaries.
@@ -414,18 +417,19 @@
 - [ ] 8.F.6 - Add loading, empty, validation, submission-success, and API-error states.
 
 #### Backend (B)
-- [ ] 8.B.1 - Define Review data for rating, content/media, moderation state, and order-match evidence.
-- [ ] 8.B.2 - Add public API that returns approved reviews only, with rating/filter/sort support.
-- [ ] 8.B.3 - Add validated/rate-limited review submission API; set new reviews to pending moderation.
-- [ ] 8.B.4 - Derive verified-purchase state only from trusted order data; reject client-supplied verification claims.
+- [ ] 8.B.1 - Define Review data for rating, content/media, `pending/approved/rejected` moderation state, order-match evidence, and moderation audit fields.
+- [ ] 8.B.2 - Add public API that returns `approved` reviews only, with rating/filter/sort support.
+- [ ] 8.B.3 - Add authenticated, validated/rate-limited review submission API; require a Better Auth session and matching delivered order for the product; set new reviews to pending moderation.
+- [ ] 8.B.4 - Derive verified-purchase state only from a non-demo MongoDB order matching authenticated `userId` and `productId` with `Paid` or `Delivered` status, excluding cancelled/refunded orders; reject anonymous, guest, and client-supplied verification claims.
 - [ ] 8.B.5 - Validate real review-photo file type, count, per-file size, 15 MB submission total, and 25-megapixel cap; upload through server-signed Cloudinary requests and store only URL/public ID. Depends on: 0.1.7.
 - [ ] 8.B.6 - Connect review screens to real APIs and remove sample reviews from completed user paths.
 
 #### Test (T)
 - [ ] 8.T.1 - Verify pending/rejected reviews are private and approved genuine reviews are public.
 - [ ] 8.T.2 - Test rating aggregates, sort/filter, pagination, invalid submissions, media limits, and abuse controls.
-- [ ] 8.T.3 - Verify badge appears only with qualifying order evidence and sample data is never represented as real.
+- [ ] 8.T.3 - Verify badge appears only with qualifying non-demo `Paid`/`Delivered` order evidence matching user and product, and sample data is never represented as real.
 - [ ] 8.T.4 - Verify review upload limits, actual file-type rejection, private storage policy where applicable, and no review-video upload path.
+- [ ] 8.T.6 - Verify anonymous/guest submission is denied and only a matching session plus delivered-order record can create a verified-purchase review.
 - [ ] 8.T.5 - Completion gate:
   - [ ] Acceptance criteria and page states are understood.
   - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
@@ -445,7 +449,7 @@
 ### Feature 9: Complaint submission and secure tracking
 
 **Goal:** Let customers submit complaints, receive references, and securely check status.  
-**Depends on:** Feature 8 DONE; 0.1.7, 0.1.8, 0.2.4, 0.2.13, 0.2.15, 0.2.16, and approved case notification/content rules from 0.2.22.
+**Depends on:** Feature 8 DONE; 0.1.7, 0.1.8, 0.2.4 and 0.2.16 resolved, 0.2.13, 0.2.15, and approved case notification/content rules from 0.2.22.
 
 #### Frontend (F)
 - [ ] 9.F.1 - Build complaint form for name, phone, optional email, order ID, category, details, and optional image/document attachments.
@@ -488,10 +492,10 @@
 ### Feature 10: Returns & Refunds policy, request, and tracking
 
 **Goal:** Explain approved return policies and let customers submit and track a request.  
-**Depends on:** Feature 9 DONE; `[!]` decision 0.2.3; 0.1.7, 0.1.8, 0.2.10, 0.2.15, and approved case notification/content rules from 0.2.22.
+**Depends on:** Feature 9 DONE; 0.2.3 and 0.2.4 resolved; 0.1.7, 0.1.8, 0.2.10, 0.2.15, and approved case notification/content rules from 0.2.22.
 
 #### Frontend (F)
-- [ ] 10.F.1 - Build policy page for approved eligibility, condition, time limits, exclusions, and instructions. Depends on: 0.2.3.
+- [ ] 10.F.1 - Build policy page for the 7-day `deliveredAt` window, eligible conditions, exclusions, exchange/refund rules, photo limits, and staff-review requirement. Depends on: 0.2.3.
 - [ ] 10.F.2 - Build request form for name, phone, order ID, product, reason, condition, optional photos, and Return/Exchange/Refund choice.
 - [ ] 10.F.3 - Show request reference and confirmation after successful submission.
 - [ ] 10.F.4 - Build email-OTP status access and privacy-safe request status view.
@@ -500,16 +504,16 @@
 #### Backend (B)
 - [ ] 10.B.1 - Define ReturnRequest, Attachment, CaseMessage, and StatusHistory data; persist only Cloudinary URL/public ID and file metadata for uploads.
 - [ ] 10.B.9 - Validate up to 4 JPG/PNG/WebP return photos, 5 MB each, 15 MB total, actual file type, and 25-megapixel cap; use signed uploads, private/authenticated delivery, and rate limits.
-- [ ] 10.B.2 - Add request API with server validation and approved policy rules. Depends on: 0.2.3.
+- [ ] 10.B.2 - Add request API with 7-day server validation and approved eligibility, condition, exclusion, exchange, and refund rules. Depends on: 0.2.3.
 - [ ] 10.B.3 - Add secure status API using the approved customer verification method; reference alone grants no access.
-- [ ] 10.B.4 - Apply approved policy configuration consistently to customer copy and server-side eligibility. Depends on: 0.2.3.
+- [ ] 10.B.4 - Apply the approved policy consistently to customer copy and server-side eligibility, including 5–7 business-day refund expectations after approval. Depends on: 0.2.3.
 - [ ] 10.B.5 - Send confirmation, OTP, and case updates through shared Nodemailer/Brevo SMTP with rate limits; preserve request/reference on delivery failure.
-- [ ] 10.B.6 - Keep refund decision/status separate from money transfer; do not add gateway refunds without approval/provider requirements.
+- [ ] 10.B.6 - Keep refund decision/status separate from money transfer; require staff approval, then support original SSLCommerz-method or COD bank/MFS transfer execution according to provider requirements.
 - [ ] 10.B.7 - Record case status/message actor and timestamp.
 - [ ] 10.B.8 - Connect request/policy/status UI to real APIs; remove mock data.
 
 #### Test (T)
-- [ ] 10.T.1 - Test valid, invalid, incomplete, eligible, and ineligible requests against approved policy.
+- [ ] 10.T.1 - Test valid/invalid 7-day boundaries, eligible/ineligible conditions, exclusions, exchange stock fallback, and staff-approval-only outcomes against the approved policy.
 - [ ] 10.T.2 - Test up to 4 allowed return photos, file type/size/count/aggregate limits, signed upload, private delivery, secure lookup, OTP lifecycle, and cross-customer privacy.
 - [ ] 10.T.3 - Test Brevo SMTP delivery/rate limits/failure and confirm requests/references persist after email failure.
 - [ ] 10.T.4 - Verify customer policy copy matches backend eligibility rules.
@@ -529,10 +533,10 @@
 ### Feature 11: Contact and About Us
 
 **Goal:** Provide approved company information and working contact channels.  
-**Depends on:** Feature 10 DONE; `[!]` decision 0.2.7 and contact details supplied.
+**Depends on:** Feature 10 DONE; 0.2.7 resolved and approved contact details supplied.
 
 #### Frontend (F)
-- [ ] 11.F.1 - Build About Us using only approved brand/business facts. Depends on: 0.2.7.
+- [ ] 11.F.1 - Build About Us using only the approved copy in [docs/ABOUT_CONTENT.md](./docs/ABOUT_CONTENT.md). Depends on: 0.2.7.
 - [ ] 11.F.2 - Build Contact page with approved channels and business details.
 - [ ] 11.F.3 - Add inquiry form only if approved; include loading, validation, success, and error states.
 
@@ -563,7 +567,7 @@
 ### Feature 12: Staff authentication and authorization
 
 **Goal:** Protect administration routes and APIs using authenticated staff sessions and roles.  
-**Depends on:** Features 1â€“11 DONE or formally deferred where conditional; 0.1.2, 0.1.3, 0.1.4, 0.1.9, and `[!]` decision 0.2.5.
+**Depends on:** Features 1â€“11 DONE or formally deferred where conditional; 0.1.2, 0.1.3, 0.1.4, 0.1.9, and resolved decision 0.2.5.
 
 #### Frontend (F)
 - [ ] 12.F.1 - Build staff sign-in screen and admin shell.
@@ -572,7 +576,7 @@
 
 #### Backend (B)
 - [ ] 12.B.1 - Configure Better Auth session handling for the selected frontend/API deployment.
-- [ ] 12.B.2 - Define approved staff roles and permission map. Depends on: 0.2.5.
+- [ ] 12.B.2 - Implement the approved `customer`/`admin` role map in the Better Auth server setup. Admin is full-management; customer access remains ownership/verification constrained.
 - [ ] 12.B.3 - Implement server-side `requireRole`/equivalent middleware and resource-level checks.
 - [ ] 12.B.4 - Protect every admin endpoint and create safe initial admin provisioning.
 - [ ] 12.B.5 - Connect sign-in/session UI to the real auth service.
@@ -626,14 +630,14 @@
 
 #### Frontend (F)
 - [ ] 13.F.1 - Build product list with search/filter and clear empty/error/loading states.
-- [ ] 13.F.2 - Build product create/edit form with field-level validation feedback.
+- [ ] 13.F.2 - Build product create/edit form with field-level validation feedback and explicit supplier/manufacturer/owner-source approval data.
 - [ ] 13.F.3 - Build category/collection management and product assignment UI.
 - [ ] 13.F.4 - Add image management for up to 6 JPG/PNG/WebP product images (5 MB each), preview, and publish/unpublish controls.
 - [ ] 13.F.5 - Add navigation/page editor only if dynamic management was selected.
 
 #### Backend (B)
 - [ ] 13.B.1 - Add role-protected product/category/collection CRUD and publication APIs.
-- [ ] 13.B.2 - Validate fields and product/category/collection references server-side.
+- [ ] 13.B.2 - Validate fields and product/category/collection references server-side; require verified catalog source and explicit `admin` approval before publication.
 - [ ] 13.B.6 - Validate actual product-image type/count/size and 25-megapixel cap; use server-signed Cloudinary uploads and persist only URL/public ID.
 - [ ] 13.B.3 - Record actor/time in audit events for relevant changes.
 - [ ] 13.B.4 - If dynamic navigation was selected, add protected navigation/page write APIs.
@@ -641,7 +645,7 @@
 
 #### Test (T)
 - [ ] 13.T.1 - Test create/edit/publish/archive and confirm storefront reflects authorized changes.
-- [ ] 13.T.2 - Test invalid fields/references, role denial, max 6 product images, file type/5 MB/25-megapixel limits, signed upload, and audit records.
+- [ ] 13.T.2 - Test invalid fields/references, unapproved/third-party data, unauthorized web-scraped imagery, role denial, max 6 product images, file type/5 MB/25-megapixel limits, signed upload, and audit records.
 - [ ] 13.T.3 - Completion gate:
   - [ ] Acceptance criteria and page states are understood.
   - [ ] Frontend works on mobile, tablet and desktop; keyboard and focus work.
@@ -668,7 +672,8 @@
 #### Backend (B)
 - [ ] 14.B.1 - Add role-protected article/topic CRUD and publish APIs.
 - [ ] 14.B.2 - Add role-protected video CRUD and publish APIs with safe URL/provider validation.
-- [ ] 14.B.3 - Record editor, publication time, and audit events.
+- [ ] 14.B.3 - Record editor, explicit `admin` publication/fact-check approval, publication time, and audit events.
+- [ ] 14.B.7 - Require authoritative source citations and explicit `admin` fact-check sign-off for every medical, health, or parenting claim.
 - [ ] 14.B.4 - Store reviewer credentials and editorial review records only through an approved workflow; keep expert-reviewed designation unavailable until evidence is recorded. Depends on: 0.2.9.
 - [ ] 14.B.5 - Connect admin editors to real APIs and remove fixtures.
 
@@ -699,12 +704,11 @@
 - [ ] 15.F.3 - Show purchase-verification evidence/status and moderation notes.
 
 #### Backend (B)
-- [ ] 15.B.1 - Add role-protected approve/reject APIs and validate allowed transitions.
-- [ ] 15.B.2 - Record moderator, timestamp, reason, and status history.
+- [ ] 15.B.1 - Add `admin`-protected approve/reject APIs for `pending` reviews and validate allowed transitions.
+- [ ] 15.B.2 - Record acting `admin` ID, timestamp, required rejection reason, and status history.
 - [ ] 15.B.3 - Reject purchase verification without trusted qualifying order evidence; do not support manual overrides.
 - [ ] 15.B.4 - Connect moderation UI to APIs and public review visibility.
-- [ ] 15.B.5 - Preserve reviewer credentials and review-record evidence before allowing an expert-reviewed designation.
-
+- [ ] 15.B.5 - Preserve verified reviewer name, qualification/role, verification evidence/source, approval timestamp, and approving `admin` ID before allowing an Expert-reviewed design
 #### Test (T)
 - [ ] 15.T.1 - Test role checks and approve/reject visibility changes.
 - [ ] 15.T.2 - Verify evidence-backed badges, media access, and audit history.
@@ -779,11 +783,11 @@
 - [ ] 17.B.3 - Confirm SMTP sender setup and monitoring; keep production and test credentials separate.
 - [ ] 17.B.4 - Confirm HTTPS, role protections, rate limits, and upload controls.
 - [ ] 17.B.5 - Confirm production monitoring, backup/recovery configuration, and rollback readiness.
-- [ ] 17.B.6 - Verify no payment-provider credentials, payment SDKs, or online checkout configuration are included in the free build.
+- [ ] 17.B.6 - Verify COD and WhatsApp/Messenger confirmation are available without fees; verify SSLCommerz Sandbox placeholders exist as server-only configuration and no live credentials or browser-exposed SSLCommerz secrets are included.
 
 #### Test (T)
 - [ ] 17.T.1 - Run approved integrated smoke checks for navigation, catalog, content, reviews, and cases.
-- [ ] 17.T.2 - Verify checkout/payment remains deferred and no online payment path is exposed to customers.
+- [ ] 17.T.2 - Verify COD and click-to-confirm order flows work; verify SSLCommerz uses Sandbox in development and is Live-only after launch approval, with server-side status/amount/BDT validation and no live credentials in development.
 - [ ] 17.T.3 - Review accessibility, privacy, security, broken links, sample data, and production configuration.
 - [ ] 17.T.4 - Fix critical release defects and record known limitations.
 - [ ] 17.T.5 - Confirm release approval and verify deployment/rollback steps.
@@ -810,14 +814,14 @@
 | 2. Product landing and collections | [ ] | [ ] | [ ] | Not started |
 | 3. Shop All search, filters, sorting | [ ] | [ ] | [ ] | Not started |
 | 4. Product details | [ ] | [ ] | [ ] | Not started |
-| 5. Cart/order path (online payments deferred) | [ ] | [ ] | [ ] | Deferred; COD/contact decision pending |
+| 5. Cart/order path (COD + SSLCommerz conditional) | [ ] | [ ] | [ ] | Pending implementation; COD/confirmation/Sandbox-Live policy resolved |
 | 6. Parents hub and articles | [ ] | [ ] | [ ] | Not started |
 | 7. Video gallery and detail | [ ] | [ ] | [ ] | Not started |
 | 8. Customer reviews and submission | [ ] | [ ] | [ ] | Not started |
 | 9. Complaint submission and tracking | [ ] | [ ] | [ ] | Not started |
 | 10. Returns & Refunds | [ ] | [ ] | [ ] | Blocked â€” policy required |
-| 11. Contact and About Us | [ ] | [ ] | [ ] | Blocked â€” approved content required |
-| 12. Staff authentication and authorization | [ ] | [ ] | [ ] | Blocked â€” role decisions required |
+| 11. Contact and About Us | [ ] | [ ] | [ ] | Blocked — approved contact details may remain open |
+| 12. Staff authentication and authorization | [ ] | [ ] | [ ] | Pending implementation; role model resolved |
 | 13. Admin catalog and navigation | [ ] | [ ] | [ ] | Not started |
 | 14. Admin articles and videos | [ ] | [ ] | [ ] | Not started |
 | 15. Admin review moderation | [ ] | [ ] | [ ] | Not started |
