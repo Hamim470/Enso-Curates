@@ -21,9 +21,8 @@ function ChevronIcon({ open }) {
       aria-hidden="true"
       viewBox="0 0 16 16"
       fill="none"
-      className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${
-        open ? "rotate-180" : ""
-      }`}
+      className={`h-3.5 w-3.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""
+        }`}
     >
       <path
         d="M4 6l4 4 4-4"
@@ -147,11 +146,13 @@ export default function PrimaryNav() {
   }, [mobileOpen]);
 
   // Close open navigation panels when the route changes.
-  useEffect(() => {
+  const [previousPathname, setPreviousPathname] = useState(pathname);
+  if (pathname !== previousPathname) {
+    setPreviousPathname(pathname);
     setDropdownOpen(false);
     setMobileOpen(false);
     setMobileProductsOpen(false);
-  }, [pathname]);
+  }
 
   function handleDropdownTriggerKeyDown(event) {
     if (event.key === "ArrowDown") {
@@ -229,11 +230,10 @@ export default function PrimaryNav() {
                     aria-controls="products-dropdown-menu"
                     onClick={() => setDropdownOpen((prev) => !prev)}
                     onKeyDown={handleDropdownTriggerKeyDown}
-                    className={`inline-flex h-[52px] items-center gap-1 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none xl:text-[13.5px] ${
-                      active || dropdownOpen
+                    className={`inline-flex h-[52px] items-center gap-1 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none xl:text-[13.5px] ${active || dropdownOpen
                         ? "border-accent text-ink"
                         : "border-transparent text-ink-secondary hover:text-ink"
-                    }`}
+                      }`}
                   >
                     <span>{item.label}</span>
                     <ChevronIcon open={dropdownOpen} />
@@ -275,11 +275,10 @@ export default function PrimaryNav() {
                                 aria-current={
                                   childActive ? "page" : undefined
                                 }
-                                className={`block rounded-md px-3 py-2 text-sm transition-colors motion-reduce:transition-none ${
-                                  childActive
+                                className={`block rounded-md px-3 py-2 text-sm transition-colors motion-reduce:transition-none ${childActive
                                     ? "bg-accent-soft font-medium text-accent"
                                     : "text-ink-secondary hover:bg-surface-subtle hover:text-ink"
-                                }`}
+                                  }`}
                               >
                                 {child.label}
                               </Link>
@@ -298,11 +297,10 @@ export default function PrimaryNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex h-[52px] items-center whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none xl:text-[13.5px] ${
-                    active
+                  className={`inline-flex h-[52px] items-center whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none xl:text-[13.5px] ${active
                       ? "border-accent text-ink"
                       : "border-transparent text-ink-secondary hover:text-ink"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -371,11 +369,10 @@ export default function PrimaryNav() {
                           onClick={() =>
                             setMobileProductsOpen((prev) => !prev)
                           }
-                          className={`flex min-h-11 w-full items-center justify-between rounded-md px-3 text-left text-sm font-medium ${
-                            active
+                          className={`flex min-h-11 w-full items-center justify-between rounded-md px-3 text-left text-sm font-medium ${active
                               ? "bg-accent-soft text-accent"
                               : "text-ink hover:bg-surface-subtle"
-                          }`}
+                            }`}
                         >
                           <span>{item.label}</span>
                           <ChevronIcon open={mobileProductsOpen} />
@@ -413,11 +410,10 @@ export default function PrimaryNav() {
                                     aria-current={
                                       childActive ? "page" : undefined
                                     }
-                                    className={`flex min-h-11 items-center rounded-md px-3 text-sm ${
-                                      childActive
+                                    className={`flex min-h-11 items-center rounded-md px-3 text-sm ${childActive
                                         ? "bg-accent-soft font-medium text-accent"
                                         : "text-ink-secondary hover:bg-surface-subtle hover:text-ink"
-                                    }`}
+                                      }`}
                                   >
                                     {child.label}
                                   </Link>
@@ -436,11 +432,10 @@ export default function PrimaryNav() {
                         href={item.href}
                         onClick={closeMobileDrawer}
                         aria-current={active ? "page" : undefined}
-                        className={`flex min-h-11 items-center rounded-md px-3 text-sm font-medium ${
-                          active
+                        className={`flex min-h-11 items-center rounded-md px-3 text-sm font-medium ${active
                             ? "bg-accent-soft text-accent"
                             : "text-ink hover:bg-surface-subtle"
-                        }`}
+                          }`}
                       >
                         {item.label}
                       </Link>
@@ -463,11 +458,10 @@ export default function PrimaryNav() {
                         href={item.href}
                         onClick={closeMobileDrawer}
                         aria-current={active ? "page" : undefined}
-                        className={`flex min-h-11 items-center rounded-md px-3 text-sm ${
-                          active
+                        className={`flex min-h-11 items-center rounded-md px-3 text-sm ${active
                             ? "bg-accent-soft font-medium text-accent"
                             : "text-ink-secondary hover:bg-surface-subtle hover:text-ink"
-                        }`}
+                          }`}
                       >
                         {item.label}
                       </Link>
