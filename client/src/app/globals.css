@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Design tokens from DESIGN.md */
+@theme {
+  --color-canvas: #ffffff;
+  --color-surface-subtle: #f5f7f6;
+  --color-surface-muted: #ebeeed;
+  --color-border: #dde2e0;
+  --color-border-strong: #bac3c0;
+  --color-ink: #16201f;
+  --color-ink-secondary: #4a5654;
+  --color-ink-muted: #63706e;
+  --color-accent: #1e4d45;
+  --color-accent-hover: #153933;
+  --color-accent-soft: #eaf1ef;
+  --color-success: #1b5e42;
+  --color-success-bg: #edf6f2;
+  --color-warning: #80520b;
+  --color-warning-bg: #fdf6e9;
+  --color-error: #a12626;
+  --color-error-bg: #fceeee;
+  --color-info: #1e4d6b;
+  --color-info-bg: #eef4f8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Shared page width and side padding */
+@utility container-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1280px;
+  padding-inline: 1rem;
+
+  @variant sm {
+    padding-inline: 1.5rem;
+  }
+
+  @variant lg {
+    padding-inline: 2rem;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    scroll-padding-top: 72px;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  :lang(bn) {
+    font-family: var(--font-hind), "Noto Sans Bengali", system-ui, sans-serif;
+    line-height: 1.7;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
