@@ -146,12 +146,12 @@
 **Depends on:** 0.1.2, 0.1.3, 0.1.5, 0.1.6; 0.2.7 for final brand content.
 
 #### Frontend (F)
-- [ ] 1.F.1 - Build the shared page shell with responsive content area, header, and footer.
-- [ ] 1.F.2 - Add the top navigation in this exact order: Home, Products, Offers/Discount, Trending, Infant, Baby, Boys, Girls, Special Child, Videos, About Us., Contact.
-- [ ] 1.F.3 - Make the horizontal navbar sticky without obscuring page anchors or focused controls.
-- [ ] 1.F.4 - Add dropdowns where needed without changing the top-level order.
-- [ ] 1.F.5 - Build the mobile hamburger menu with open/close, keyboard, focus, and current-page states.
-- [ ] 1.F.6 - Add routes/links for all required top-level and secondary destinations; show clear placeholders until pages exist.
+- [x] 1.F.1 - Build the shared page shell with responsive content area, header, and footer.
+- [x] 1.F.2 - Add the top navigation in this exact order: Home, Products, Offers/Discount, Trending, Infant, Baby, Boys, Girls, Special Child, Videos, About Us., Contact.
+- [x] 1.F.3 - Make the horizontal navbar sticky without obscuring page anchors or focused controls.
+- [x] 1.F.4 - Add dropdowns where needed without changing the top-level order.
+- [x] 1.F.5 - Build the mobile hamburger menu with open/close, keyboard, focus, and current-page states.
+- [x] 1.F.6 - Add routes/links for all required top-level and secondary destinations; show clear placeholders until pages exist.
 - [ ] 1.F.7 - Add shared loading, empty/unavailable, error, and not-found presentation.
 - [ ] 1.F.8 - Apply approved visual assets and premium brand direction when supplied. Depends on: 0.2.7.
 - [ ] 1.F.9 - Add a shared API fetch helper that parses the envelope in [docs/API_CONTRACT.md](./docs/API_CONTRACT.md).
